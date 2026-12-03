@@ -1,0 +1,9 @@
+/* Floating tier from STYLEGUIDE "Elevation & shadows": the panel escapes the editor surface. */
+.coding-guide-panel {
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.18);
+}
+
+/* The lines the last step wrote, so the eye finds them after the cursor stops. */
+.coding-guide-step-line {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}

@@ -465,6 +465,7 @@ function registerRuntimeWindowLifecycle(
         staged,
         runtimeEnvironmentId
       }),
+    startCodingGuide: (payload) => send('ui:codingGuideStart', payload),
     readMobileMarkdownTab: (worktreeId, tabId) =>
       requestMobileMarkdownFromRenderer(mainWindow, {
         operation: 'read',

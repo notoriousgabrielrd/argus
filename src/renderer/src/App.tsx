@@ -42,6 +42,7 @@ import {
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import { useAppStore } from './store'
+import { useCodingGuideSession } from './components/coding-guide/coding-guide-session-store'
 import { WORKTREE_REFRESH_CONCURRENCY } from './store/slices/worktrees'
 import { useShallow } from 'zustand/react/shallow'
 import { isRemoteWorkspaceSnapshotApplyInProgress, useIpcEvents } from './hooks/useIpcEvents'
@@ -387,6 +388,11 @@ const ContextualTourOverlay = lazy(() =>
     default: module.ContextualTourOverlay
   }))
 )
+const CodingGuidePanel = lazy(() =>
+  import('./components/coding-guide/CodingGuidePanel').then((module) => ({
+    default: module.CodingGuidePanel
+  }))
+)
 const SetupGuideTelemetryObserver = lazy(() =>
   import('./components/setup-guide/SetupGuideTelemetryObserver').then((module) => ({
     default: module.SetupGuideTelemetryObserver
@@ -711,6 +717,7 @@ function App(): React.JSX.Element {
   const acknowledgedAgentsByPaneKey = useAppStore((s) => s.acknowledgedAgentsByPaneKey)
   const persistedUIReady = useAppStore((s) => s.persistedUIReady)
   const shouldMountContextualTourOverlay = activeContextualTourId !== null
+  const codingGuideActive = useCodingGuideSession((state) => state.session !== null)
   useOsc52ClipboardDefaultOnNotice(persistedUIReady)
   const shouldMountSetupGuideTelemetryObserver = persistedUIReady
   const shouldMountUpdateCard = shouldMountUpdateCardForStatus(updateStatus)
@@ -2663,6 +2670,11 @@ function App(): React.JSX.Element {
             {shouldMountSetupGuideTelemetryObserver ? (
               <Suspense fallback={null}>
                 <SetupGuideTelemetryObserver />
+              </Suspense>
+            ) : null}
+            {codingGuideActive ? (
+              <Suspense fallback={null}>
+                <CodingGuidePanel />
               </Suspense>
             ) : null}
             {shouldMountContextualTourOverlay ? (

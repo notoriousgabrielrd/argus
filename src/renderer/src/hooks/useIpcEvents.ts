@@ -110,6 +110,7 @@ import {
 } from './runtime-project-refresh-scheduler'
 import { createRuntimeClientEventsSync } from './runtime-client-events-sync'
 import { detectLanguage } from '@/lib/language-detect'
+import { useCodingGuideSession } from '@/components/coding-guide/coding-guide-session-store'
 import { makePaneKey, parsePaneKey } from '../../../shared/stable-pane-id'
 import { collectLeafIdsInOrder } from '@/components/terminal-pane/layout-serialization'
 import { track } from '@/lib/telemetry'
@@ -1956,6 +1957,16 @@ export function useIpcEvents(): void {
           store.revealWorktreeInSidebar(worktreeId)
         }
       )
+    )
+
+    unsubs.push(
+      window.api.codingGuide.onStart((payload) => {
+        const store = useAppStore.getState()
+        store.setActiveWorktree(payload.worktreeId)
+        store.markWorktreeVisited(payload.worktreeId)
+        store.setActiveView('terminal')
+        useCodingGuideSession.getState().start(payload)
+      })
     )
 
     unsubs.push(

@@ -852,6 +852,9 @@ function createWebPreloadApi(): Partial<PreloadApi> {
     linear: createRuntimeNamespaceApi('linear'),
     obsidian: createRuntimeNamespaceApi('obsidian'),
     hooks: createHooksApi(),
+    codingGuide: {
+      onStart: () => noopUnsubscribe
+    },
     stats: {
       getSummary: async () =>
         callRuntimeResult<StatsSummary>('stats.summary').catch(() => ({

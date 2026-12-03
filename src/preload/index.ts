@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- Why: preload is the audited renderer/Electron IPC contract; co-locating the surface eases security and type-drift review. */
+import type { CodingGuideStartPayload } from '../shared/coding-guide'
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import { preloadE2EConfig } from './e2e-config'
@@ -4270,6 +4271,15 @@ const api = {
       ipcRenderer.send('ui:window-revealed')
     }
   } satisfies PreloadApi['ui'],
+
+  codingGuide: {
+    onStart: (callback: (payload: CodingGuideStartPayload) => void): (() => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: CodingGuideStartPayload) =>
+        callback(payload)
+      ipcRenderer.on('ui:codingGuideStart', listener)
+      return () => ipcRenderer.removeListener('ui:codingGuideStart', listener)
+    }
+  },
 
   stats: {
     getSummary: (): Promise<{

@@ -17,6 +17,7 @@ const CANONICAL_GUIDE_NAMES = [
   'argus-obsidian',
   'argus-per-workspace-env',
   'argus-seats',
+  'coding-guide',
   'orchestration'
 ]
 
@@ -32,6 +33,7 @@ const GUIDE_ALIASES = {
   'argus-obsidian': ['orca-obsidian'],
   'argus-per-workspace-env': ['orca-per-workspace-env'],
   'argus-seats': ['orca-seats'],
+  'coding-guide': [],
   orchestration: []
 }
 
@@ -50,6 +52,7 @@ const STUB_TOPICS = [
   'argus-obsidian',
   'argus-per-workspace-env',
   'argus-seats',
+  'coding-guide',
   'orchestration'
 ]
 

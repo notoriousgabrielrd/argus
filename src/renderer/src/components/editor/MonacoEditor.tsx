@@ -64,6 +64,7 @@ import {
   isMonacoAutoHeightCapped
 } from './monaco-auto-height'
 import { installMonacoE2EProbe } from './monaco-e2e-probe'
+import { registerMountedMonacoEditor } from './mounted-monaco-editors'
 import { monacoFindOptions } from './monaco-find-options'
 import { matchesPendingEditorFocusRequest } from './pending-editor-focus-request'
 
@@ -334,6 +335,7 @@ export default function MonacoEditor({
       editorRef.current = editorInstance
       setMountedEditor(editorInstance)
       const uninstallE2EProbe = installMonacoE2EProbe(editorInstance, filePath)
+      const unregisterMountedEditor = registerMountedMonacoEditor(filePath, editorInstance)
       let autoHeightSub: { dispose: () => void } | null = null
       let autoHeightFrame: number | null = null
       const updateAutoHeight = (): void => {
@@ -529,6 +531,7 @@ export default function MonacoEditor({
         conflictDecorationsRef.current?.clear()
         conflictDecorationsRef.current = null
         uninstallE2EProbe()
+        unregisterMountedEditor()
         editorRef.current = null
         setMountedEditor(null)
         setCommentPopover(null)

@@ -128,6 +128,24 @@
       ]
     },
     {
+      "name": "coding-guide",
+      "sourcePath": "skills/coding-guide",
+      "releaseRevision": 1,
+      "packageDigest": "77229f121d0f77ca5cd6071730bf62096ef97387bbcd7c6530201bdbb23c3cfe",
+      "gitTreeSha": "4dc8e1c81437152bb3080f74897f8f4e0a4b0bf1",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 2255,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "b9c10ac24890a71790fd974eb879fa7f08c96bd3636d0896b5ab77df87e783f5",
+          "textNormalizedSha256": "b9c10ac24890a71790fd974eb879fa7f08c96bd3636d0896b5ab77df87e783f5",
+          "identitySha256": "b9c10ac24890a71790fd974eb879fa7f08c96bd3636d0896b5ab77df87e783f5"
+        }
+      ]
+    },
+    {
       "name": "computer-use",
       "sourcePath": "skills/computer-use",
       "releaseRevision": 9,
