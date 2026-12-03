@@ -57,22 +57,22 @@ describe('detectNotchGeometry', () => {
 describe('computeNotchOverlayBounds', () => {
   it('centers the strip over the notch band at the dashboard width', () => {
     expect(computeNotchOverlayBounds(notchDisplay, null)).toEqual({
-      x: 556,
+      x: 456,
       y: 0,
-      width: 400,
+      width: 600,
       height: 37
     })
   })
 
   it('hangs the expanded panel below the bar, clamped to the allowed height', () => {
     expect(computeNotchOverlayBounds(notchDisplay, { contentHeight: 200 })).toEqual({
-      x: 556,
+      x: 456,
       y: 0,
-      width: 400,
+      width: 600,
       height: 237
     })
     expect(computeNotchOverlayBounds(notchDisplay, { contentHeight: 10 }).height).toBe(37 + 44)
-    expect(computeNotchOverlayBounds(notchDisplay, { contentHeight: 5000 }).height).toBe(37 + 210)
+    expect(computeNotchOverlayBounds(notchDisplay, { contentHeight: 5000 }).height).toBe(37 + 300)
   })
 
   it('offsets by the display origin', () => {
@@ -80,7 +80,7 @@ describe('computeNotchOverlayBounds', () => {
       bounds: { x: 100, y: 50, width: 1000, height: 800 },
       workArea: { x: 100, y: 87, width: 1000, height: 763 }
     }
-    expect(computeNotchOverlayBounds(display, null)).toMatchObject({ x: 400, y: 50 })
+    expect(computeNotchOverlayBounds(display, null)).toMatchObject({ x: 300, y: 50 })
   })
 })
 

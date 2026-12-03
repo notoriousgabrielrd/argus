@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { DashboardCard, DashboardSnapshot } from '../../../../shared/dashboard-snapshot'
 import {
+  detectNotchOverlayEvent,
   notchAccent,
+  notchRowDetail,
   selectNotchOverlayRows,
   summarizeNotchOverlayAgents
 } from './notch-overlay-agents'
@@ -78,5 +80,59 @@ describe('notchAccent', () => {
     expect(notchAccent({ attention: 1, working: 3, done: 0, idle: 0, online: 4 })).toBe('attention')
     expect(notchAccent({ attention: 0, working: 3, done: 0, idle: 0, online: 3 })).toBe('working')
     expect(notchAccent({ attention: 0, working: 0, done: 2, idle: 5, online: 0 })).toBe('idle')
+  })
+})
+
+describe('detectNotchOverlayEvent', () => {
+  const next: DashboardSnapshot = {
+    ...snapshot,
+    cards: [
+      card('a', 'done', 10),
+      card('b', 'attention', 5),
+      card('c', 'attention', 9),
+      card('new', 'attention', 99),
+      card('same', 'done', 99)
+    ]
+  }
+
+  it('ignores the first snapshot and cards that did not change bucket', () => {
+    expect(detectNotchOverlayEvent(new Map(), next)).toBeNull()
+    expect(detectNotchOverlayEvent(new Map([['same', 'done']]), next)).toBeNull()
+  })
+
+  it('prefers attention over done, then the most recent change', () => {
+    expect(detectNotchOverlayEvent(new Map([['a', 'working']]), next)?.paneKey).toBe('a')
+    expect(
+      detectNotchOverlayEvent(
+        new Map([
+          ['a', 'working'],
+          ['b', 'working'],
+          ['c', 'working']
+        ]),
+        next
+      )?.paneKey
+    ).toBe('c')
+  })
+})
+
+describe('notchRowDetail', () => {
+  it('shows the ask when blocked, else the last message, else the location', () => {
+    expect(notchRowDetail({ ...card('a', 'attention', 0), askSummary: 'Run rm?' })).toEqual({
+      kind: 'ask',
+      text: 'Run rm?'
+    })
+    expect(
+      notchRowDetail({
+        ...card('a', 'attention', 0),
+        askSummary: '{"questions":[{"question":"Deploy \\"main\\"?","header":"Dep'
+      })
+    ).toEqual({ kind: 'ask', text: 'Deploy "main"?' })
+    expect(
+      notchRowDetail({ ...card('a', 'working', 0), lastAgentMessage: ' Fixed\n the  bug ' })
+    ).toEqual({ kind: 'message', text: 'Fixed the bug' })
+    expect(notchRowDetail(card('a', 'idle', 0))).toEqual({
+      kind: 'location',
+      text: 'repo · main'
+    })
   })
 })
