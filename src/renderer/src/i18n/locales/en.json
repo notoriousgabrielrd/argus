@@ -937,12 +937,12 @@
           "idle": "Idle",
           "open": "Open in Argus",
           "agents": "Agents",
-          "summary": "Activity",
-          "summaryNeedYou": "Need you",
-          "summaryWorking": "Working",
-          "summaryDone": "Done",
-          "summaryIdle": "Idle",
-          "online": "{{count}} online",
+          "done": "{{count}} done",
+          "idleCount": "{{count}} idle",
+          "stateNeedsYou": "Needs you",
+          "stateWorking": "Working",
+          "stateDone": "Done",
+          "stateIdle": "Idle",
           "markSeen": "Mark seen",
           "sleep": "Sleep workspace"
         }

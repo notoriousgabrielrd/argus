@@ -37,7 +37,27 @@ describe('notchLayout', () => {
         active: true,
         expandedContentHeight: 150
       })
-    ).toEqual({ width: 360, height: 199, pillCorner: 20 })
+    ).toEqual({ width: 560, height: 199, pillCorner: 32 })
+    expect(
+      notchLayout({
+        notchWidth: 190,
+        notchHeight: 33,
+        expanded: false,
+        active: true,
+        expandedContentHeight: 150,
+        toastContentHeight: 40
+      })
+    ).toEqual({ width: 380, height: 87, pillCorner: 22 })
+    expect(
+      notchLayout({
+        notchWidth: 190,
+        notchHeight: 33,
+        expanded: true,
+        active: true,
+        expandedContentHeight: 150,
+        fit: 0.5
+      })
+    ).toEqual({ width: 280, height: 116, pillCorner: 32 })
     // No real notch (external monitor): idle collapses to a 1px sliver.
     expect(
       notchLayout({

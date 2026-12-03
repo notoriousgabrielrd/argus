@@ -14,11 +14,11 @@ const NOTCH_OVERLAY_PARTITION = 'orca-notch-overlay'
 // Why: the built-in display on notch Macs reports a taller menu bar (32–38pt) than notch-less ones (24–25pt).
 const NOTCH_MENU_BAR_MIN_HEIGHT = 30
 const FALLBACK_MENU_BAR_HEIGHT = 24
-// DailyNotch dashboard footprint: 620pt wide; the renderer draws the smaller idle/active
-// pills inside this fixed window and animates them itself.
-const EXPANDED_WIDTH = 400
+// Fits the renderer's 560pt dashboard plus room for the halo; the renderer draws the smaller
+// idle/active pills inside this fixed window and animates them itself.
+const EXPANDED_WIDTH = 600
 const EXPANDED_MIN_HEIGHT = 44
-const EXPANDED_MAX_HEIGHT = 210
+const EXPANDED_MAX_HEIGHT = 300
 
 export type NotchGeometry = {
   menuBarHeight: number
@@ -144,6 +144,8 @@ export function openNotchOverlay(): BrowserWindow | null {
   }
   const window = new BrowserWindow({
     ...computeNotchOverlayBounds(anchorDisplay(), { contentHeight: EXPANDED_MAX_HEIGHT }),
+    // Why: a panel floats over full-screen apps without the app having to become a UIElement.
+    type: 'panel',
     show: false,
     frame: false,
     transparent: true,
@@ -173,7 +175,12 @@ export function openNotchOverlay(): BrowserWindow | null {
   window.webContents.session.setPermissionCheckHandler(() => false)
   // Why: 'screen-saver' is the only level that paints above the menu bar band where the notch sits.
   window.setAlwaysOnTop(true, 'screen-saver')
-  window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  // Why: without skipTransformProcessType Electron turns the whole app into a UIElement,
+  // which removes Argus from the Dock and the Cmd+Tab switcher.
+  window.setVisibleOnAllWorkspaces(true, {
+    visibleOnFullScreen: true,
+    skipTransformProcessType: true
+  })
   window.setWindowButtonVisibility?.(false)
   applyMouseMode(window, false)
   notchOverlayWindow = window
