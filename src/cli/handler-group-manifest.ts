@@ -117,6 +117,11 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     load: async () => (await import('./handlers/file.js')).FILE_HANDLERS
   },
   {
+    name: 'coding-guide',
+    keys: ['guide start'],
+    load: async () => (await import('./handlers/coding-guide.js')).CODING_GUIDE_HANDLERS
+  },
+  {
     name: 'terminal',
     keys: [
       'terminal list',

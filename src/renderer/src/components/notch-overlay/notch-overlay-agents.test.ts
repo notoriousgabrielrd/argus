@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DashboardCard, DashboardSnapshot } from '../../../../shared/dashboard-snapshot'
 import {
-  detectNotchOverlayEvent,
   notchAccent,
   notchRowDetail,
   selectNotchOverlayRows,
@@ -80,38 +79,6 @@ describe('notchAccent', () => {
     expect(notchAccent({ attention: 1, working: 3, done: 0, idle: 0, online: 4 })).toBe('attention')
     expect(notchAccent({ attention: 0, working: 3, done: 0, idle: 0, online: 3 })).toBe('working')
     expect(notchAccent({ attention: 0, working: 0, done: 2, idle: 5, online: 0 })).toBe('idle')
-  })
-})
-
-describe('detectNotchOverlayEvent', () => {
-  const next: DashboardSnapshot = {
-    ...snapshot,
-    cards: [
-      card('a', 'done', 10),
-      card('b', 'attention', 5),
-      card('c', 'attention', 9),
-      card('new', 'attention', 99),
-      card('same', 'done', 99)
-    ]
-  }
-
-  it('ignores the first snapshot and cards that did not change bucket', () => {
-    expect(detectNotchOverlayEvent(new Map(), next)).toBeNull()
-    expect(detectNotchOverlayEvent(new Map([['same', 'done']]), next)).toBeNull()
-  })
-
-  it('prefers attention over done, then the most recent change', () => {
-    expect(detectNotchOverlayEvent(new Map([['a', 'working']]), next)?.paneKey).toBe('a')
-    expect(
-      detectNotchOverlayEvent(
-        new Map([
-          ['a', 'working'],
-          ['b', 'working'],
-          ['c', 'working']
-        ]),
-        next
-      )?.paneKey
-    ).toBe('c')
   })
 })
 

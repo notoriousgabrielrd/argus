@@ -171,9 +171,28 @@ export type DashboardFilterOptions = {
   workspaceStatuses: DashboardFilterOption[]
 }
 
+/** Bounds the list a renderer may publish; the validator drops the field past it. */
+export const DASHBOARD_MAX_CODING_GUIDES = 50
+
+/** A coding guide an agent sent that the user has not finished or discarded. */
+export type DashboardCodingGuide = {
+  id: string
+  title: string
+  worktreeId: string
+  worktreeName: string
+  /** Matches `DashboardCard.paneKey` when the guide came from a known agent pane. */
+  paneKey?: string
+  stepCount: number
+  doneCount: number
+  /** Open in the main window right now. */
+  active: boolean
+}
+
 export type DashboardSnapshot = {
   generatedAt: number
   cards: DashboardCard[]
+  /** Optional so surfaces running pre-upgrade code still accept the payload. */
+  codingGuides?: DashboardCodingGuide[]
   /** Active workspaces, including those without an agent card. Map-only and
    *  optional for preload compatibility with older snapshot producers. */
   workspaces?: DashboardWorkspace[]

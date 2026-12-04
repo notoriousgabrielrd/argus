@@ -1,0 +1,28 @@
+/* Floating tier from STYLEGUIDE "Elevation & shadows": the panel escapes the editor surface. */
+.coding-guide-panel {
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.18);
+}
+
+/* The lines the last step wrote, so the eye finds them after the cursor stops. */
+.coding-guide-step-line {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+/* Type mode: the guide's suggestion, shown beside whatever the user writes. Muted, never mistaken for real code. */
+.coding-guide-ghost-text,
+.coding-guide-ghost-zone {
+  color: var(--muted-foreground);
+  opacity: 0.6;
+  font-style: italic;
+}
+
+.coding-guide-ghost-zone {
+  white-space: pre;
+  pointer-events: none;
+}
+
+/* Type mode: code the step replaces, until the user touches it. */
+.coding-guide-removal {
+  text-decoration: line-through;
+  background: color-mix(in srgb, var(--destructive) 18%, transparent);
+}

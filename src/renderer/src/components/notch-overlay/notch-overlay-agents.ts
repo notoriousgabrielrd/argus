@@ -1,8 +1,4 @@
-import type {
-  DashboardBucket,
-  DashboardCard,
-  DashboardSnapshot
-} from '../../../../shared/dashboard-snapshot'
+import type { DashboardCard, DashboardSnapshot } from '../../../../shared/dashboard-snapshot'
 
 export const NOTCH_OVERLAY_MAX_ROWS = 8
 
@@ -69,32 +65,6 @@ export function notchAccent(summary: NotchOverlaySummary): NotchAccent {
     return 'attention'
   }
   return summary.working > 0 ? 'working' : 'idle'
-}
-
-/** The card that just started needing the user or just finished; attention outranks done.
-    Why: only cards already known in another bucket count, so the first snapshot never fires. */
-export function detectNotchOverlayEvent(
-  previous: ReadonlyMap<string, DashboardBucket>,
-  snapshot: DashboardSnapshot
-): DashboardCard | null {
-  let event: DashboardCard | null = null
-  for (const card of snapshot.cards) {
-    if (card.bucket !== 'attention' && card.bucket !== 'done') {
-      continue
-    }
-    const before = previous.get(card.paneKey)
-    if (before === undefined || before === card.bucket) {
-      continue
-    }
-    if (
-      !event ||
-      BUCKET_RANK[card.bucket] < BUCKET_RANK[event.bucket] ||
-      (card.bucket === event.bucket && card.stateChangedAt > event.stateChangedAt)
-    ) {
-      event = card
-    }
-  }
-  return event
 }
 
 const NOTCH_MESSAGE_MAX_LENGTH = 200

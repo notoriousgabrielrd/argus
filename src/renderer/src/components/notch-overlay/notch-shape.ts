@@ -9,10 +9,8 @@
     strip below stay visible. */
 export const COLLAPSED_STATUS_LINE_PX = 3
 export const EXPANDED_WIDTH_PX = 560
-export const TOAST_WIDTH_PX = 380
 export const PILL_CORNER_COLLAPSED_PX = 10
 export const PILL_CORNER_EXPANDED_PX = 32
-export const PILL_CORNER_TOAST_PX = 22
 
 export function notchPillPath(width: number, height: number, bottomRadius: number): string {
   const br = Math.min(bottomRadius, width / 2)
@@ -33,7 +31,7 @@ export type NotchLayout = {
   pillCorner: number
 }
 
-/** Idle hugs the notch (invisible); active adds a status line below it; a toast or the dashboard hangs below. */
+/** Idle hugs the notch (invisible); active adds a status line inside it; only the hover dashboard hangs below. */
 export function notchLayout(args: {
   notchWidth: number
   notchHeight: number
@@ -42,8 +40,6 @@ export function notchLayout(args: {
   expandedContentHeight: number
   /** Scale that makes the dashboard fit the overlay window; 1 when it already fits. */
   fit?: number
-  /** Set while an event toast is showing; ignored once expanded. */
-  toastContentHeight?: number
 }): NotchLayout {
   if (args.expanded) {
     const fit = args.fit ?? 1
@@ -51,13 +47,6 @@ export function notchLayout(args: {
       width: Math.round(EXPANDED_WIDTH_PX * fit),
       height: args.notchHeight + Math.round((4 + args.expandedContentHeight + 12) * fit),
       pillCorner: PILL_CORNER_EXPANDED_PX
-    }
-  }
-  if (args.toastContentHeight !== undefined) {
-    return {
-      width: TOAST_WIDTH_PX,
-      height: args.notchHeight + 4 + args.toastContentHeight + 10,
-      pillCorner: PILL_CORNER_TOAST_PX
     }
   }
   if (args.active) {

@@ -1,6 +1,11 @@
 /* eslint-disable max-lines -- Why: OrcaRuntimeService still owns the mutable live graph, PTY handles, waiters, mobile floor/layout state, and managed-worktree reconciliation. Stateless browser and file command adapters live beside it; the remaining split points need state-owner extraction before enforcing max-lines. */
 /* eslint-disable unicorn/no-useless-spread -- Why: waiter sets and handle keys are cloned intentionally before mutation so resolution and rejection can safely remove entries while iterating. */
 /* eslint-disable no-control-regex -- Why: terminal normalization must strip ANSI and OSC control sequences from PTY output before returning bounded text to agents. */
+import type {
+  CodingGuide,
+  CodingGuideMode,
+  CodingGuideStartPayload
+} from '../../shared/coding-guide'
 import {
   detectAgentStatusFromTitle,
   isClaudeManagementTitle,
@@ -1975,6 +1980,7 @@ type RuntimeNotifier = {
     staged: boolean,
     runtimeEnvironmentId?: string | null
   ): void
+  startCodingGuide?(payload: CodingGuideStartPayload): void
   readMobileMarkdownTab?(worktreeId: string, tabId: string): Promise<RuntimeMarkdownReadTabResult>
   saveMobileMarkdownTab?(
     worktreeId: string,
@@ -8894,6 +8900,25 @@ export class OrcaRuntimeService {
   )
   searchMobileFilePaths: RuntimeFileCommands['searchMobileFilePaths'] =
     this.fileCommands.searchMobileFilePaths.bind(this.fileCommands)
+  async startCodingGuide(
+    worktreeSelector: string,
+    mode: CodingGuideMode,
+    guide: CodingGuide,
+    paneKey?: string
+  ): Promise<{ guideId: string; steps: number }> {
+    const { worktree } = await this.resolveRuntimeFileTarget(worktreeSelector)
+    if (!this.notifier?.startCodingGuide) {
+      throw new Error('renderer_unavailable')
+    }
+    this.notifier.startCodingGuide({
+      worktreeId: worktree.id,
+      ...(paneKey ? { paneKey } : {}),
+      mode,
+      guide
+    })
+    return { guideId: guide.id, steps: guide.steps.length }
+  }
+
   openMobileFile: RuntimeFileCommands['openMobileFile'] = this.fileCommands.openMobileFile.bind(
     this.fileCommands
   )

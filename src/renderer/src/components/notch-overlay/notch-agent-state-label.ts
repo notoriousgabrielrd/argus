@@ -14,7 +14,7 @@ export function notchStateLabel(bucket: DashboardBucket): NotchStateLabel {
     case 'working':
       return {
         text: translate('auto.components.notchOverlay.NotchOverlayRoot.stateWorking', 'Working'),
-        tone: 'text-[color:var(--notch-accent)]'
+        tone: 'text-[color:var(--notch-info)]'
       }
     case 'done':
       return {

@@ -939,6 +939,12 @@
           "agents": "Agents",
           "done": "{{count}} done",
           "idleCount": "{{count}} idle",
+          "openAgent": "Open {{name}} in Argus",
+          "actionSeen": "Seen",
+          "actionSleep": "Sleep",
+          "guides": "Coding guides",
+          "guideNew": "not started",
+          "guideProgress": "{{done}} of {{total}} steps",
           "stateNeedsYou": "Needs you",
           "stateWorking": "Working",
           "stateDone": "Done",
@@ -15407,6 +15413,79 @@
     "recoverableError": {
       "title": "Argus notch overlay hit an error.",
       "description": "The overlay could not finish rendering. Retry to remount it."
+    }
+  },
+  "codingGuide": {
+    "panel": {
+      "label": "Coding guide",
+      "watchMode": "Coding guide · Watch",
+      "typeMode": "Coding guide · Type",
+      "progress": "Step {{current}} of {{total}}",
+      "check": "Check",
+      "verified": "Tested before scripting",
+      "finished": "Every step is written and saved.",
+      "autoAdvance": "Auto-advance"
+    },
+    "action": {
+      "play": "Play step",
+      "pause": "Pause",
+      "resume": "Resume",
+      "next": "Next step",
+      "retry": "Retry step",
+      "done": "Done",
+      "close": "Close guide",
+      "finishStep": "Finish step",
+      "back": "Back",
+      "undoing": "Undoing…",
+      "minimize": "Minimize",
+      "restore": "Open coding guide",
+      "startTyping": "Start typing",
+      "stepDone": "Step done",
+      "useSuggestion": "Use suggestion"
+    },
+    "type": {
+      "manual": "The file no longer matches the guide, so the suggestion cannot be placed. Make this change yourself, then mark the step done.",
+      "manualReplace": "Replace",
+      "manualWith": "Suggested code",
+      "complete": "Every suggested line is in. Mark the step done.",
+      "replace": "The crossed-out code is what this step replaces. Type over it, or change it your way.",
+      "typing": "Type it your way. The grey text is only the suggestion.",
+      "acceptLine": "writes the suggested rest of the line,",
+      "done": "marks the step done."
+    },
+    "chooser": {
+      "label": "Coding guides",
+      "close": "Close list",
+      "notStarted": "Not started",
+      "progress": "{{done}} of {{total}} steps",
+      "discard": "Discard {{title}}"
+    },
+    "intro": {
+      "size": "{{steps}} steps in {{files}} files",
+      "untested": "The agent has not run this code yet. Check each step as you go.",
+      "watchDescription": "Argus types the code. You follow it step by step.",
+      "typeDescription": "You write the code. The guide shows its version as a suggestion.",
+      "dismiss": "Not now",
+      "start": "Start"
+    },
+    "mode": {
+      "label": "Guide mode",
+      "watch": "Watch",
+      "type": "Type"
+    },
+    "speed": {
+      "label": "Typing speed",
+      "slow": "Slow",
+      "normal": "Normal",
+      "fast": "Fast"
+    },
+    "failure": {
+      "fileExists": "{{file}} already exists, so this step cannot create it.",
+      "fileMissing": "{{file}} does not exist, so this step has nothing to edit.",
+      "notFound": "The code this step changes is not in {{file}}. The file differs from what the guide expects.",
+      "ambiguous": "The code this step changes appears more than once in {{file}}, so the place is unclear.",
+      "editorTimeout": "The editor did not open {{file}}.",
+      "noUndo": "This step was written before the app restarted, so it cannot be undone here."
     }
   },
   "dashboardPopout": {

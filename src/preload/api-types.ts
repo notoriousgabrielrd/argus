@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- Why: the preload contract is intentionally centralized in one declaration file so renderer and preload stay in lockstep when IPC surfaces change. */
+import type { CodingGuideStartPayload } from '../shared/coding-guide'
 import type {
   CreateHostedReviewArgs,
   CreateHostedReviewResult,
@@ -2617,6 +2618,7 @@ export type PreloadApi = {
     setExpanded: (args: { expanded: boolean }) => Promise<void>
     onExpandedChanged: (callback: (expanded: boolean) => void) => () => void
     revealAgent: (args: DashboardRevealAgentArgs) => Promise<void>
+    openCodingGuide: (args: { guideId: string }) => Promise<void>
   }
   terminalPreview: {
     connect: (
@@ -3451,6 +3453,10 @@ export type PreloadApi = {
     onWindowCloseRequested: (callback: (data: { isQuitting: boolean }) => void) => () => void
     confirmWindowClose: () => void
     notifyWindowRevealed: () => void
+  }
+  codingGuide: {
+    onStart: (callback: (payload: CodingGuideStartPayload) => void) => () => void
+    onOpen: (callback: (args: { guideId: string }) => void) => () => void
   }
   runtime: {
     syncWindowGraph: (graph: RuntimeSyncWindowGraph) => Promise<RuntimeSyncWindowGraphResult>

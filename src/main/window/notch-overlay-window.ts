@@ -18,7 +18,7 @@ const FALLBACK_MENU_BAR_HEIGHT = 24
 // idle/active pills inside this fixed window and animates them itself.
 const EXPANDED_WIDTH = 600
 const EXPANDED_MIN_HEIGHT = 44
-const EXPANDED_MAX_HEIGHT = 300
+const EXPANDED_MAX_HEIGHT = 340
 
 export type NotchGeometry = {
   menuBarHeight: number
