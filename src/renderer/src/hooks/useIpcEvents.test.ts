@@ -334,6 +334,7 @@ describe('useIpcEvents zoom routing', () => {
       setTimeout: vi.fn(() => 1),
       clearTimeout: vi.fn(),
       api: {
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         repos: makeEvents(),
         worktrees: makeEvents(),
         keybindings: makeEvents(),
@@ -477,6 +478,7 @@ describe('useIpcEvents zoom routing', () => {
       setTimeout: vi.fn(() => 1),
       clearTimeout: vi.fn(),
       api: {
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         repos: makeEvents(),
         worktrees: makeEvents(),
         keybindings: makeEvents(),
@@ -686,6 +688,7 @@ describe('useIpcEvents rate-limit hydration', () => {
       setTimeout: vi.fn(() => 1),
       clearTimeout: vi.fn(),
       api: {
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         repos: makeEvents(),
         worktrees: makeEvents(),
         keybindings: makeEvents(),
@@ -1010,6 +1013,7 @@ describe('useIpcEvents browser tab create routing', () => {
           onBaseStatus: () => () => {},
           onRemoteBranchConflict: () => () => {}
         },
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         ui: {
           onStateChanged: () => () => {},
           onOpenSettings: () => () => {},
@@ -1241,6 +1245,7 @@ describe('useIpcEvents updater integration', () => {
           onBaseStatus: () => () => {},
           onRemoteBranchConflict: () => () => {}
         },
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         ui: {
           onStateChanged: () => () => {},
           onOpenSettings: () => () => {},
@@ -1431,6 +1436,7 @@ describe('useIpcEvents updater integration', () => {
 
     vi.stubGlobal('window', {
       api: {
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         repos: makeEvents(),
         worktrees: makeEvents(),
         keybindings: makeEvents(),
@@ -1612,6 +1618,7 @@ describe('useIpcEvents updater integration', () => {
           onBaseStatus: () => () => {},
           onRemoteBranchConflict: () => () => {}
         },
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         ui: {
           onStateChanged: () => () => {},
           onOpenSettings: () => () => {},
@@ -2083,6 +2090,7 @@ describe('useIpcEvents updater integration', () => {
           onBaseStatus: () => () => {},
           onRemoteBranchConflict: () => () => {}
         },
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         ui: {
           onStateChanged: () => () => {},
           onOpenSettings: () => () => {},
@@ -3225,6 +3233,7 @@ describe('useIpcEvents browser tab close routing', () => {
           onBaseStatus: () => () => {},
           onRemoteBranchConflict: () => () => {}
         },
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         ui: {
           onStateChanged: () => () => {},
           onOpenSettings: () => () => {},
@@ -3797,6 +3806,7 @@ describe('useIpcEvents browser tab close routing', () => {
           onBaseStatus: () => () => {},
           onRemoteBranchConflict: () => () => {}
         },
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         ui: {
           onStateChanged: () => () => {},
           onOpenSettings: () => () => {},
@@ -4018,6 +4028,7 @@ describe('useIpcEvents browser tab close routing', () => {
           onBaseStatus: () => () => {},
           onRemoteBranchConflict: () => () => {}
         },
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         ui: {
           onStateChanged: () => () => {},
           onOpenSettings: () => () => {},
@@ -4234,6 +4245,7 @@ describe('useIpcEvents browser tab close routing', () => {
           onBaseStatus: () => () => {},
           onRemoteBranchConflict: () => () => {}
         },
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         ui: {
           onStateChanged: () => () => {},
           onOpenSettings: () => () => {},
@@ -4557,6 +4569,7 @@ describe('useIpcEvents CLI-created worktree activation', () => {
           onBaseStatus: () => () => {},
           onRemoteBranchConflict: () => () => {}
         },
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         ui: {
           onStateChanged: () => () => {},
           onOpenSettings: () => () => {},
@@ -4827,6 +4840,7 @@ describe('useIpcEvents CLI-created worktree activation', () => {
           onRemoteBranchConflict: () => () => {}
         },
         runtimeEnvironments: { subscribe: runtimeSubscribe },
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         ui: {
           onStateChanged: () => () => {},
           onOpenSettings: () => () => {},
@@ -5101,6 +5115,7 @@ describe('useIpcEvents agent status snapshot integration', () => {
           onBaseStatus: () => () => {},
           onRemoteBranchConflict: () => () => {}
         },
+        codingGuide: { onStart: () => () => {}, onOpen: () => () => {} },
         ui: {
           onStateChanged: () => () => {},
           onOpenSettings: () => () => {},
