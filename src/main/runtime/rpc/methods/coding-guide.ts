@@ -8,7 +8,8 @@ const GuideStart = z.object({
     .transform((v) => (typeof v === 'string' ? v : ''))
     .pipe(z.string().min(1, 'Missing worktree selector')),
   mode: CodingGuideModeSchema,
-  guide: CodingGuideSchema
+  guide: CodingGuideSchema,
+  paneKey: z.string().min(1).max(256).optional()
 })
 
 export const CODING_GUIDE_METHODS: RpcAnyMethod[] = [
@@ -16,6 +17,6 @@ export const CODING_GUIDE_METHODS: RpcAnyMethod[] = [
     name: 'guide.start',
     params: GuideStart,
     handler: async (params, { runtime }) =>
-      runtime.startCodingGuide(params.worktree, params.mode, params.guide)
+      runtime.startCodingGuide(params.worktree, params.mode, params.guide, params.paneKey)
   })
 ]

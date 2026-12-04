@@ -1,5 +1,6 @@
 import {
   DASHBOARD_MAX_LABEL_LENGTH,
+  type DashboardCodingGuide,
   type DashboardRevealAgentArgs,
   type DashboardSleepWorkspaceArgs,
   type DashboardSnapshot
@@ -18,6 +19,7 @@ import {
   admitDashboardWorkspaces,
   isDashboardWorkspaceList
 } from './dashboard-workspace-payload-validation'
+import { isDashboardCodingGuideList } from './dashboard-coding-guide-payload-validation'
 import { isDashboardFilterOptions } from './dashboard-filter-payload-validation'
 export { isDashboardSpawnAgentArgs } from './dashboard-agent-launch-validation'
 
@@ -106,6 +108,7 @@ export function isDashboardSnapshot(value: unknown): value is DashboardSnapshot 
     snapshot.cards.length <= MAX_DASHBOARD_CARDS &&
     snapshot.cards.every(isDashboardCard) &&
     isDashboardWorkspaceList(snapshot.workspaces) &&
+    isDashboardCodingGuideList(snapshot.codingGuides) &&
     (snapshot.showIdle === undefined || typeof snapshot.showIdle === 'boolean') &&
     isDashboardFilterOptions(snapshot.filterOptions) &&
     isDashboardLaunchOptions(snapshot.launchableAgentsByWorktreeId) &&
@@ -145,9 +148,14 @@ export function admitDashboardSnapshot(value: unknown): DashboardSnapshotAdmissi
     return null
   }
   const cards = snapshot.cards.filter(isDashboardCard)
+  // Why: a malformed guide list costs only the list, never the agent board.
+  const { codingGuides, ...rest } = snapshot
   return {
     snapshot: {
-      ...(snapshot as unknown as DashboardSnapshot),
+      ...(rest as unknown as DashboardSnapshot),
+      ...(isDashboardCodingGuideList(codingGuides) && codingGuides !== undefined
+        ? { codingGuides: codingGuides as DashboardCodingGuide[] }
+        : {}),
       cards,
       ...(workspaces ? { workspaces } : {})
     },

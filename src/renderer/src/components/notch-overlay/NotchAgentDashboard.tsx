@@ -1,50 +1,88 @@
-import React, { useEffect, useState } from 'react'
-import { AgentStateDot } from '@/components/AgentStateDot'
-import { AgentIcon } from '@/lib/agent-catalog'
-import { agentTypeToIconAgent } from '@/lib/agent-status'
+import React from 'react'
+import { ChevronRight, Code } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { translate } from '@/i18n/i18n'
-import type { DashboardCard } from '../../../../shared/dashboard-snapshot'
+import type { DashboardCard, DashboardCodingGuide } from '../../../../shared/dashboard-snapshot'
 import type { NotchOverlaySummary } from './notch-overlay-agents'
-import { NOTCH_SPOTLIGHT_HEIGHT_PX, NotchAgentSpotlight } from './NotchAgentSpotlight'
+import { NOTCH_AGENT_ROW_HEIGHT_PX, NotchAgentRow } from './NotchAgentRow'
 
-const SECTION_GAP_PX = 10
-const TRAY_PADDING_TOP_PX = 8
-const COUNTS_HEIGHT_PX = 14
-const COUNTS_GAP_PX = 5
-// Why: a scroll container clips both axes, so the state badge and selection ring need room inside it.
-const TRAY_INSET_PX = 3
-const TILE_ICON_PX = 44
-const TILE_LABEL_HEIGHT_PX = 14
-const TILE_GAP_PX = 5
-const TRAY_HEIGHT_PX = TILE_ICON_PX + TILE_GAP_PX + TILE_LABEL_HEIGHT_PX
-/** Everything between the notch and the pill's bottom padding. */
-export const NOTCH_DASHBOARD_HEIGHT_PX =
-  NOTCH_SPOTLIGHT_HEIGHT_PX +
-  SECTION_GAP_PX +
-  TRAY_PADDING_TOP_PX +
-  COUNTS_HEIGHT_PX +
-  COUNTS_GAP_PX +
-  TRAY_INSET_PX +
-  TRAY_HEIGHT_PX
+const HEADER_HEIGHT_PX = 18
+const HEADER_GAP_PX = 8
+const ROW_GAP_PX = 4
+// Past this the list scrolls: the panel must stay a glance, not a second window.
+const MAX_VISIBLE_AGENTS = 4
+const SECTION_GAP_PX = 12
+const GUIDE_ROW_HEIGHT_PX = 32
+const MAX_VISIBLE_GUIDES = 2
+
+function listHeight(count: number, max: number, rowHeight: number): number {
+  const visible = Math.min(Math.max(count, 1), max)
+  return visible * rowHeight + (visible - 1) * ROW_GAP_PX
+}
+
+/** Everything between the notch and the pill's bottom padding: only as tall as what there is to show. */
+export function notchDashboardHeight(agentCount: number, guideCount: number): number {
+  const agents =
+    HEADER_HEIGHT_PX +
+    HEADER_GAP_PX +
+    listHeight(agentCount, MAX_VISIBLE_AGENTS, NOTCH_AGENT_ROW_HEIGHT_PX)
+  if (guideCount === 0) {
+    return agents
+  }
+  return (
+    agents +
+    SECTION_GAP_PX +
+    HEADER_HEIGHT_PX +
+    HEADER_GAP_PX +
+    listHeight(guideCount, MAX_VISIBLE_GUIDES, GUIDE_ROW_HEIGHT_PX)
+  )
+}
+
+function SectionHeader({
+  title,
+  children
+}: {
+  title: string
+  children?: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <div
+      className="flex items-center justify-between gap-3 px-1"
+      style={{ height: HEADER_HEIGHT_PX }}
+    >
+      <span className="text-[11px] font-semibold tracking-[0.05em] text-[color:var(--notch-text-secondary)] uppercase">
+        {title}
+      </span>
+      {children}
+    </div>
+  )
+}
 
 function SummaryCounts({ summary }: { summary: NotchOverlaySummary }): React.JSX.Element {
   const parts = [
     {
       key: 'attention',
       count: summary.attention,
-      tone: 'text-[color:var(--notch-danger)]',
-      text: translate('auto.components.notchOverlay.NotchOverlayRoot.needYou', '{{count}} need you', {
-        count: summary.attention
-      })
+      tone: 'text-[color:var(--notch-danger)] font-medium',
+      text: translate(
+        'auto.components.notchOverlay.NotchOverlayRoot.needYou',
+        '{{count}} need you',
+        {
+          count: summary.attention
+        }
+      )
     },
     {
       key: 'working',
       count: summary.working,
       tone: 'text-white/90',
-      text: translate('auto.components.notchOverlay.NotchOverlayRoot.working', '{{count}} working', {
-        count: summary.working
-      })
+      text: translate(
+        'auto.components.notchOverlay.NotchOverlayRoot.working',
+        '{{count}} working',
+        {
+          count: summary.working
+        }
+      )
     },
     {
       key: 'done',
@@ -64,125 +102,115 @@ function SummaryCounts({ summary }: { summary: NotchOverlaySummary }): React.JSX
     }
   ].filter((part) => part.count > 0)
   return (
-    <div
-      className="flex items-center gap-1.5 truncate text-[11px] leading-none text-[color:var(--notch-text-secondary)] tabular-nums"
-      style={{ height: COUNTS_HEIGHT_PX }}
-    >
+    <span className="flex min-w-0 items-center gap-1.5 truncate text-[11px] text-[color:var(--notch-text-secondary)] tabular-nums">
       {parts.map((part, index) => (
         <React.Fragment key={part.key}>
           {index > 0 ? <span aria-hidden="true">·</span> : null}
           <span className={part.tone}>{part.text}</span>
         </React.Fragment>
       ))}
-    </div>
+    </span>
   )
 }
 
-function AgentTile({
-  card,
-  selected,
-  onSelect
-}: {
-  card: DashboardCard
-  selected: boolean
-  onSelect: () => void
-}): React.JSX.Element {
-  const label = card.task || card.worktreeName
+function GuideRow({ guide }: { guide: DashboardCodingGuide }): React.JSX.Element {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={selected}
-      title={label}
-      className="flex w-16 shrink-0 flex-col items-center focus-visible:outline-none"
-      style={{ gap: TILE_GAP_PX }}
-      data-notch-agent-tile={card.paneKey}
-    >
-      <span
+    <li className="shrink-0">
+      <button
+        type="button"
+        onClick={() => void window.api.notchOverlay.openCodingGuide({ guideId: guide.id })}
         className={cn(
-          'notch-panel-row relative flex items-center justify-center',
-          selected && 'ring-1 ring-[color:var(--notch-accent)]'
+          'notch-panel-row flex w-full items-center gap-2.5 pr-2 pl-2.5 text-left focus-visible:outline-none',
+          guide.active && 'ring-1 ring-[color:var(--notch-info)]'
         )}
-        style={{ width: TILE_ICON_PX, height: TILE_ICON_PX }}
+        style={{ height: GUIDE_ROW_HEIGHT_PX }}
+        data-notch-coding-guide={guide.id}
       >
-        <AgentIcon agent={agentTypeToIconAgent(card.agentType)} size={22} />
-        <span className="absolute -top-0.5 -right-0.5 flex">
-          <AgentStateDot state={card.dotState} />
+        <Code className="size-3.5 shrink-0 text-[color:var(--notch-info)]" aria-hidden />
+        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-white/90">
+          {guide.title}
         </span>
-      </span>
-      <span
-        className={cn(
-          'w-full truncate text-center text-[10px]',
-          selected ? 'text-white' : 'text-[color:var(--notch-text-secondary)]'
-        )}
-        style={{ lineHeight: `${TILE_LABEL_HEIGHT_PX}px` }}
-      >
-        {label}
-      </span>
-    </button>
+        <span className="shrink-0 truncate text-[11px] text-[color:var(--notch-text-secondary)] tabular-nums">
+          {guide.worktreeName ? `${guide.worktreeName} · ` : ''}
+          {guide.doneCount === 0
+            ? translate('auto.components.notchOverlay.NotchOverlayRoot.guideNew', 'not started')
+            : translate(
+                'auto.components.notchOverlay.NotchOverlayRoot.guideProgress',
+                '{{done}} of {{total}} steps',
+                { done: guide.doneCount, total: guide.stepCount }
+              )}
+        </span>
+        <ChevronRight
+          className="size-3.5 shrink-0 text-[color:var(--notch-text-secondary)]"
+          aria-hidden
+        />
+      </button>
+    </li>
   )
 }
 
-/** Expanded panel: one agent in the spotlight, every other seat one click away in the tray. */
+/** Expanded panel: every agent in one readable list, most urgent first, then the coding guides waiting to be opened. */
 export function NotchAgentDashboard({
   rows,
+  guides,
   summary,
-  now,
-  expanded
+  now
 }: {
   rows: DashboardCard[]
+  guides: DashboardCodingGuide[]
   summary: NotchOverlaySummary
   now: number
-  expanded: boolean
 }): React.JSX.Element {
-  const [selectedKey, setSelectedKey] = useState<string | null>(null)
-  // Why: each open starts on the agent that most needs the user, not on a stale pick.
-  useEffect(() => {
-    if (!expanded) {
-      setSelectedKey(null)
-    }
-  }, [expanded])
-  const spotlight = rows.find((card) => card.paneKey === selectedKey) ?? rows[0]
-
-  if (!spotlight) {
-    return (
-      <div
-        className="flex items-center justify-center text-[13px] text-[color:var(--notch-text-secondary)]"
-        style={{ height: NOTCH_DASHBOARD_HEIGHT_PX }}
-      >
-        {translate('auto.components.notchOverlay.NotchOverlayRoot.noAgents', 'No open seats')}
-      </div>
-    )
-  }
   return (
-    <div className="flex flex-col" style={{ gap: SECTION_GAP_PX }}>
-      <div className="px-5">
-        <NotchAgentSpotlight card={spotlight} now={now} />
-      </div>
-      <div
-        className="notch-tray flex flex-col px-5 pb-3"
-        style={{ paddingTop: TRAY_PADDING_TOP_PX, gap: COUNTS_GAP_PX }}
-      >
-        <SummaryCounts summary={summary} />
-        <div
-          className="notch-scroll flex gap-2.5 overflow-x-auto"
-          style={{
-            height: TRAY_HEIGHT_PX + TRAY_INSET_PX,
-            paddingTop: TRAY_INSET_PX,
-            paddingInline: TRAY_INSET_PX,
-            marginInline: -TRAY_INSET_PX
-          }}
+    <div className="flex flex-col px-4" style={{ gap: SECTION_GAP_PX }}>
+      <section className="flex flex-col" style={{ gap: HEADER_GAP_PX }}>
+        <SectionHeader
+          title={translate('auto.components.notchOverlay.NotchOverlayRoot.agents', 'Agents')}
         >
-          {rows.map((card) => (
-            <AgentTile
-              key={card.paneKey}
-              card={card}
-              selected={card.paneKey === spotlight.paneKey}
-              onSelect={() => setSelectedKey(card.paneKey)}
-            />
-          ))}
-        </div>
-      </div>
+          <SummaryCounts summary={summary} />
+        </SectionHeader>
+        {rows.length === 0 ? (
+          <p
+            className="notch-panel-row flex items-center px-3 text-[12px] text-[color:var(--notch-text-secondary)]"
+            style={{ height: NOTCH_AGENT_ROW_HEIGHT_PX }}
+          >
+            {translate('auto.components.notchOverlay.NotchOverlayRoot.noAgents', 'No open seats')}
+          </p>
+        ) : (
+          <ul
+            className="notch-scroll scrollbar-sleek flex flex-col overflow-y-auto"
+            style={{
+              gap: ROW_GAP_PX,
+              height: listHeight(rows.length, MAX_VISIBLE_AGENTS, NOTCH_AGENT_ROW_HEIGHT_PX)
+            }}
+          >
+            {rows.map((card) => (
+              <NotchAgentRow key={card.paneKey} card={card} now={now} />
+            ))}
+          </ul>
+        )}
+      </section>
+      {guides.length > 0 ? (
+        <section className="flex flex-col" style={{ gap: HEADER_GAP_PX }}>
+          <SectionHeader
+            title={translate(
+              'auto.components.notchOverlay.NotchOverlayRoot.guides',
+              'Coding guides'
+            )}
+          />
+          <ul
+            className="notch-scroll scrollbar-sleek flex flex-col overflow-y-auto"
+            style={{
+              gap: ROW_GAP_PX,
+              height: listHeight(guides.length, MAX_VISIBLE_GUIDES, GUIDE_ROW_HEIGHT_PX)
+            }}
+          >
+            {guides.map((guide) => (
+              <GuideRow key={guide.id} guide={guide} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   )
 }

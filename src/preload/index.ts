@@ -2453,7 +2453,9 @@ const api = {
       return () => ipcRenderer.removeListener('notchOverlay:expandedChanged', listener)
     },
     revealAgent: (args: DashboardRevealAgentArgs): Promise<void> =>
-      ipcRenderer.invoke('notchOverlay:revealAgent', args)
+      ipcRenderer.invoke('notchOverlay:revealAgent', args),
+    openCodingGuide: (args: { guideId: string }): Promise<void> =>
+      ipcRenderer.invoke('notchOverlay:openCodingGuide', args)
   },
 
   terminalPreview: {
@@ -4278,6 +4280,12 @@ const api = {
         callback(payload)
       ipcRenderer.on('ui:codingGuideStart', listener)
       return () => ipcRenderer.removeListener('ui:codingGuideStart', listener)
+    },
+    onOpen: (callback: (args: { guideId: string }) => void): (() => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, args: { guideId: string }) =>
+        callback(args)
+      ipcRenderer.on('ui:codingGuideOpen', listener)
+      return () => ipcRenderer.removeListener('ui:codingGuideOpen', listener)
     }
   },
 

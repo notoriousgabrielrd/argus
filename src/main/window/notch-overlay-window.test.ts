@@ -72,7 +72,7 @@ describe('computeNotchOverlayBounds', () => {
       height: 237
     })
     expect(computeNotchOverlayBounds(notchDisplay, { contentHeight: 10 }).height).toBe(37 + 44)
-    expect(computeNotchOverlayBounds(notchDisplay, { contentHeight: 5000 }).height).toBe(37 + 300)
+    expect(computeNotchOverlayBounds(notchDisplay, { contentHeight: 5000 }).height).toBe(37 + 340)
   })
 
   it('offsets by the display origin', () => {

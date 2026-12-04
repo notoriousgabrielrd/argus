@@ -353,6 +353,42 @@ describe('dashboard payload validation', () => {
       expect(admitted?.snapshot.workspaces).toEqual([SNAPSHOT.workspaces[0]])
     })
 
+    describe('codingGuides', () => {
+      const guide = {
+        id: 'g1',
+        title: 'Add greet',
+        worktreeId: 'worktree-1',
+        worktreeName: 'Dashboard',
+        paneKey: 'tab-1:leaf-1',
+        stepCount: 3,
+        doneCount: 1,
+        active: false
+      }
+
+      it('accepts a valid list', () => {
+        expect(isDashboardSnapshot({ ...SNAPSHOT, codingGuides: [guide] })).toBe(true)
+        const admitted = admitDashboardSnapshot({ ...SNAPSHOT, codingGuides: [guide] })
+        expect(admitted?.snapshot.codingGuides).toEqual([guide])
+      })
+
+      it.each([
+        ['non-array', 'nope'],
+        ['empty id', [{ ...guide, id: '' }]],
+        ['long title', [{ ...guide, title: 'x'.repeat(201) }]],
+        ['fractional count', [{ ...guide, doneCount: 1.5 }]],
+        ['negative count', [{ ...guide, stepCount: -1 }]],
+        ['non-boolean active', [{ ...guide, active: 'yes' }]],
+        ['long paneKey', [{ ...guide, paneKey: 'x'.repeat(257) }]],
+        ['too many', Array.from({ length: 51 }, () => guide)]
+      ])('drops only the field when malformed (%s)', (_name, codingGuides) => {
+        const input = { ...SNAPSHOT, codingGuides }
+        expect(isDashboardSnapshot(input)).toBe(false)
+        const admitted = admitDashboardSnapshot(input)
+        expect(admitted?.snapshot.codingGuides).toBeUndefined()
+        expect(admitted?.snapshot.cards).toHaveLength(1)
+      })
+    })
+
     it('reports nothing dropped for a fully valid snapshot', () => {
       const admitted = admitDashboardSnapshot(SNAPSHOT)
 

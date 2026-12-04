@@ -87,6 +87,25 @@ The script starts from the working tree as it is *before* the change, so the ord
 Do not write the code to disk. Write the script and run
 `ORCA guide start --file <guide.json> --mode type`. The user types the code themselves.
 
+Typing is free: the step's code is shown as a grey suggestion, and the user may write something
+different and mark the step done. So in `type` guides:
+
+- Keep each `oldText` anchor as small and as stable as you can (a signature line, not a whole
+  body). An anchor the user rewrote can no longer be found; Argus then shows that step as a
+  manual change instead of placing the suggestion.
+- Make steps independent where possible, so one step written differently does not strand the next.
+- Always fill `check`: with free typing it is how the user knows their version still does the job.
+
+## The user makes the final choice
+
+Starting a guide only delivers it: it waits in Argus (a bubble in the app, a row in the notch)
+until the user opens it, so tell the user it is ready. On its start screen they see the title, `summary`, how
+many steps and files it has, and `verification` (or a note that the code was never run), then
+picks Watch or Type and presses Start — or dismisses it. `--mode` is only the preselection.
+
+So write every guide to survive both choices: fill `summary` with what the change does and why,
+fill `check` on each step, and never claim in `verification` a test you did not run.
+
 ## After it starts
 
 Do not edit the script's files yourself once the guide is running: Argus owns them until it

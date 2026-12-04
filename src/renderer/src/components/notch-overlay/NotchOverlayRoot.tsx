@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { translate } from '@/i18n/i18n'
-import type { DashboardBucket, DashboardCard } from '../../../../shared/dashboard-snapshot'
+import type { DashboardCodingGuide } from '../../../../shared/dashboard-snapshot'
 import { useDashboardSnapshot } from '../dashboard-popout/useDashboardSnapshot'
 import {
-  detectNotchOverlayEvent,
   notchAccent,
   selectNotchOverlayRows,
   summarizeNotchOverlayAgents,
@@ -16,13 +15,10 @@ import {
   notchLayout,
   notchPillPath
 } from './notch-shape'
-import { NOTCH_DASHBOARD_HEIGHT_PX, NotchAgentDashboard } from './NotchAgentDashboard'
-import { NOTCH_EVENT_TOAST_HEIGHT_PX, NotchEventToast } from './NotchEventToast'
+import { notchDashboardHeight, NotchAgentDashboard } from './NotchAgentDashboard'
 import './notch-overlay.css'
 
 const DEFAULT_NOTCH_HEIGHT_PX = 37
-// Long enough to read one line, short enough that the menu bar is not held hostage.
-const EVENT_TOAST_MS = 4000
 const ELAPSED_TICK_MS = 30_000
 // DailyNotch collapses 0.4s after the pointer leaves so the resize never flickers under it.
 const COLLAPSE_DELAY_MS = 400
@@ -43,10 +39,11 @@ function notchGeometry(): { height: number; width: number } {
 }
 
 const DASHBOARD_CHROME_PX = 16
+const EMPTY_GUIDES: DashboardCodingGuide[] = []
 const MIN_DASHBOARD_FIT = 0.5
 
 /** Why: the overlay window is sized by main, so the dashboard shrinks to it rather than clipping when the two disagree (small display, older main process). */
-function useDashboardFit(notchHeight: number): number {
+function useDashboardFit(notchHeight: number, dashboardHeight: number): number {
   const [fit, setFit] = useState(1)
   useEffect(() => {
     const measure = (): void =>
@@ -56,14 +53,14 @@ function useDashboardFit(notchHeight: number): number {
           Math.min(
             1,
             window.innerWidth / EXPANDED_WIDTH_PX,
-            (window.innerHeight - notchHeight) / (NOTCH_DASHBOARD_HEIGHT_PX + DASHBOARD_CHROME_PX)
+            (window.innerHeight - notchHeight) / (dashboardHeight + DASHBOARD_CHROME_PX)
           )
         )
       )
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [notchHeight])
+  }, [notchHeight, dashboardHeight])
   return fit
 }
 
@@ -88,18 +85,13 @@ function headline(summary: NotchOverlaySummary, accent: NotchAccent): string {
 /**
  * Root of the macOS notch overlay, after DailyNotch's RootNotchView: a black pill (square
  * top, rounded bottom) that hugs the notch when idle, shows an accent status line under it
- * while agents run, announces an agent that just blocked or finished, and expands on hover into
+ * while agents run or a coding guide waits, and expands on hover into
  * a spotlight on one agent over a tray of every open seat.
  */
 export function NotchOverlayRoot(): React.JSX.Element {
   const snapshot = useDashboardSnapshot()
   const [phase, setPhase] = useState<Phase>('idle')
-  // Why: the card outlives `toastVisible` so the row doesn't blank out mid-fade.
-  const [toastCard, setToastCard] = useState<DashboardCard | null>(null)
-  const [toastVisible, setToastVisible] = useState(false)
   const [now, setNow] = useState(() => Date.now())
-  const previousBuckets = useRef<Map<string, DashboardBucket>>(new Map())
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const collapseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const expandTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const summary = useMemo(() => summarizeNotchOverlayAgents(snapshot), [snapshot])
@@ -109,38 +101,19 @@ export function NotchOverlayRoot(): React.JSX.Element {
   const notchHeight = geometry.height
   const notchWidth = geometry.width
   const expanded = phase === 'expanded'
-  const fit = useDashboardFit(notchHeight)
-  const active = accent !== 'idle'
-  const showToast = toastVisible && toastCard !== null && !expanded
+  const guides = snapshot.codingGuides ?? EMPTY_GUIDES
+  const dashboardHeight = notchDashboardHeight(rows.length, guides.length)
+  const fit = useDashboardFit(notchHeight, dashboardHeight)
+  // Why: a guide waiting to be opened is news too, and the status line is the one signal that never leaves the menu bar.
+  const guideWaiting = guides.some((guide) => !guide.active)
+  const active = accent !== 'idle' || guideWaiting
   // Why: the halo means "an agent is waiting on you" and nothing else, or it stops being a signal.
-  const breathe = summary.attention > 0 && !expanded && !showToast
+  const breathe = summary.attention > 0 && !expanded
 
   useEffect(
-    () =>
-      window.api.notchOverlay.onExpandedChanged((next) => {
-        setPhase(next ? 'expanded' : 'idle')
-        if (next) {
-          setToastVisible(false)
-        }
-      }),
+    () => window.api.notchOverlay.onExpandedChanged((next) => setPhase(next ? 'expanded' : 'idle')),
     []
   )
-  useEffect(() => {
-    const event = detectNotchOverlayEvent(previousBuckets.current, snapshot)
-    previousBuckets.current = new Map(snapshot.cards.map((card) => [card.paneKey, card.bucket]))
-    if (!event) {
-      return
-    }
-    setToastCard(event)
-    setToastVisible(true)
-    if (toastTimer.current) {
-      clearTimeout(toastTimer.current)
-    }
-    toastTimer.current = setTimeout(() => {
-      toastTimer.current = null
-      setToastVisible(false)
-    }, EVENT_TOAST_MS)
-  }, [snapshot])
   useEffect(() => {
     if (!expanded) {
       return
@@ -151,9 +124,6 @@ export function NotchOverlayRoot(): React.JSX.Element {
   }, [expanded])
   useEffect(
     () => () => {
-      if (toastTimer.current) {
-        clearTimeout(toastTimer.current)
-      }
       if (collapseTimer.current) {
         clearTimeout(collapseTimer.current)
       }
@@ -196,9 +166,8 @@ export function NotchOverlayRoot(): React.JSX.Element {
     notchHeight,
     expanded,
     active,
-    expandedContentHeight: NOTCH_DASHBOARD_HEIGHT_PX,
-    fit,
-    toastContentHeight: showToast ? NOTCH_EVENT_TOAST_HEIGHT_PX : undefined
+    expandedContentHeight: dashboardHeight,
+    fit
   })
   const pillPath = notchPillPath(layout.width, layout.height, layout.pillCorner)
 
@@ -212,7 +181,6 @@ export function NotchOverlayRoot(): React.JSX.Element {
         data-notch-accent={accent}
         data-notch-active={active ? 'true' : 'false'}
         data-notch-breathe={breathe ? 'true' : 'false'}
-        data-notch-toast={showToast ? 'true' : 'false'}
         // Why: while collapsed the window only forwards mousemove, so hover is detected from movement.
         onMouseMove={handlePointerOver}
         onMouseEnter={handlePointerOver}
@@ -229,8 +197,11 @@ export function NotchOverlayRoot(): React.JSX.Element {
               the hover dashboard. */}
           <div
             className="notch-collapsed absolute inset-x-0 flex items-center justify-center"
-            style={{ top: notchHeight - COLLAPSED_STATUS_LINE_PX - 3, height: COLLAPSED_STATUS_LINE_PX }}
-            data-visible={!expanded && !showToast && active ? 'true' : 'false'}
+            style={{
+              top: notchHeight - COLLAPSED_STATUS_LINE_PX - 3,
+              height: COLLAPSED_STATUS_LINE_PX
+            }}
+            data-visible={!expanded && active ? 'true' : 'false'}
             aria-label={headline(summary, accent)}
           >
             <div
@@ -239,24 +210,13 @@ export function NotchOverlayRoot(): React.JSX.Element {
             />
           </div>
 
-          {/* Event: one agent that just blocked or finished */}
-          <div
-            className="notch-toast absolute inset-x-0 px-3"
-            style={{ top: notchHeight + 4, width: layout.width }}
-            data-visible={showToast ? 'true' : 'false'}
-            role="status"
-            aria-live="polite"
-          >
-            {toastCard ? <NotchEventToast card={toastCard} /> : null}
-          </div>
-
           {/* Expanded: spotlight + tray */}
           <div
             className="notch-dashboard absolute left-0"
             style={{ top: notchHeight + 4 * fit, width: EXPANDED_WIDTH_PX, zoom: fit }}
             data-visible={expanded ? 'true' : 'false'}
           >
-            <NotchAgentDashboard rows={rows} summary={summary} now={now} expanded={expanded} />
+            <NotchAgentDashboard rows={rows} guides={guides} summary={summary} now={now} />
           </div>
         </div>
       </div>

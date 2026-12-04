@@ -110,6 +110,7 @@ import {
 } from './runtime-project-refresh-scheduler'
 import { createRuntimeClientEventsSync } from './runtime-client-events-sync'
 import { detectLanguage } from '@/lib/language-detect'
+import { watchCodingGuideSessionLifetime } from '@/components/coding-guide/coding-guide-session-lifetime'
 import { useCodingGuideSession } from '@/components/coding-guide/coding-guide-session-store'
 import { makePaneKey, parsePaneKey } from '../../../shared/stable-pane-id'
 import { collectLeafIdsInOrder } from '@/components/terminal-pane/layout-serialization'
@@ -1961,11 +1962,16 @@ export function useIpcEvents(): void {
 
     unsubs.push(
       window.api.codingGuide.onStart((payload) => {
-        const store = useAppStore.getState()
-        store.setActiveWorktree(payload.worktreeId)
-        store.markWorktreeVisited(payload.worktreeId)
-        store.setActiveView('terminal')
-        useCodingGuideSession.getState().start(payload)
+        // Why: arriving only offers the guide; the workspace changes when the user plays a step.
+        useCodingGuideSession.getState().receive(payload)
+      })
+    )
+
+    unsubs.push(watchCodingGuideSessionLifetime())
+
+    unsubs.push(
+      window.api.codingGuide.onOpen(({ guideId }) => {
+        useCodingGuideSession.getState().open(guideId)
       })
     )
 

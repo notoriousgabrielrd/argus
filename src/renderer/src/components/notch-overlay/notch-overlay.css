@@ -6,6 +6,9 @@
   --notch-accent: rgb(10 132 255);
   --notch-accent: AccentColor;
   --notch-danger: rgb(242 59 59);
+  /* Why: --notch-accent turns red while an agent needs the user; "working" and guides must not follow it. */
+  --notch-info: rgb(10 132 255);
+  --notch-info: AccentColor;
   --notch-panel: rgb(26 26 26);
   --notch-panel-hover: rgb(41 41 41);
   --notch-text-secondary: rgb(158 158 158);
@@ -29,7 +32,6 @@
 }
 
 .notch-collapsed,
-.notch-toast,
 .notch-dashboard {
   opacity: 0;
   pointer-events: none;
@@ -37,7 +39,6 @@
 }
 
 .notch-collapsed[data-visible='true'],
-.notch-toast[data-visible='true'],
 .notch-dashboard[data-visible='true'] {
   opacity: 1;
   pointer-events: auto;
@@ -53,10 +54,14 @@
   background: var(--notch-panel-hover);
 }
 
-/* The tray is a lighter band across the pill's foot, so the spotlight reads as the main stage. */
-.notch-tray {
-  background: rgb(255 255 255 / 0.05);
-  border-top: 1px solid rgb(255 255 255 / 0.06);
+/* An agent blocked on the user: tinted and edged, so urgency does not ride on a 6px dot alone. */
+.notch-row-attention {
+  background: color-mix(in srgb, var(--notch-danger) 14%, var(--notch-panel));
+  box-shadow: inset 2px 0 0 var(--notch-danger);
+}
+
+.notch-row-attention:hover {
+  background: color-mix(in srgb, var(--notch-danger) 20%, var(--notch-panel-hover));
 }
 
 .notch-scroll {
@@ -71,7 +76,6 @@
   .notch-surface,
   .notch-pill,
   .notch-collapsed,
-  .notch-toast,
   .notch-dashboard {
     transition-duration: 1ms;
   }

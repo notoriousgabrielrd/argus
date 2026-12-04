@@ -58,8 +58,10 @@ function writeGuide(content: unknown): string {
 describe('argus guide start', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllEnvs()
     callMock.mockReset()
     process.exitCode = undefined
+    vi.stubEnv('ORCA_PANE_KEY', '')
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'error').mockImplementation(() => {})
   })
@@ -77,6 +79,23 @@ describe('argus guide start', () => {
       guide: validGuide
     })
     expect(vi.mocked(console.log).mock.calls[0][0]).toBe('Started watch guide g1 (1 steps).')
+  })
+
+  it('sends ORCA_PANE_KEY as paneKey and omits it when absent', async () => {
+    const run = async (): Promise<void> => {
+      queueFixtures(callMock, okFixture('req_guide', { guideId: 'g1', steps: 1 }))
+      await main(
+        ['guide', 'start', '--file', writeGuide(validGuide), '--worktree', 'id:wt-1'],
+        '/tmp/x'
+      )
+    }
+    vi.stubEnv('ORCA_PANE_KEY', 'tab-1:leaf-1')
+    await run()
+    expect(callMock.mock.calls.at(-1)?.[1]).toMatchObject({ paneKey: 'tab-1:leaf-1' })
+
+    vi.stubEnv('ORCA_PANE_KEY', '')
+    await run()
+    expect(callMock.mock.calls.at(-1)?.[1]).not.toHaveProperty('paneKey')
   })
 
   it('passes --mode type through', async () => {

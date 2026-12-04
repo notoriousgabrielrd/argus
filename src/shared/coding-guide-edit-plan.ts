@@ -85,3 +85,39 @@ export function codingGuideOffsetToPosition(
   }
   return { lineNumber, column: offset - lineStart + 1 }
 }
+
+/** A step as whole lines: `removedLines` starting at `startLine` (0-based) become `insertedLines`. */
+export type CodingGuideLineEdit = {
+  startLine: number
+  removedLines: string[]
+  insertedLines: string[]
+}
+
+/**
+ * Why: a character-level plan can start mid-line (after shared indentation), which gives the
+ * typist no line to stand on. Type mode works on whole lines, like a diff.
+ */
+export function planCodingGuideLineEdit(
+  content: string,
+  plan: CodingGuideEditPlan
+): CodingGuideLineEdit {
+  const before = content.split('\n')
+  const after = applyCodingGuideEditPlan(content, plan).split('\n')
+  const limit = Math.min(before.length, after.length)
+  let prefix = 0
+  while (prefix < limit && before[prefix] === after[prefix]) {
+    prefix += 1
+  }
+  let suffix = 0
+  while (
+    suffix < limit - prefix &&
+    before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
+  ) {
+    suffix += 1
+  }
+  return {
+    startLine: prefix,
+    removedLines: before.slice(prefix, before.length - suffix),
+    insertedLines: after.slice(prefix, after.length - suffix)
+  }
+}

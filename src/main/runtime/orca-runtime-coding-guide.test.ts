@@ -43,6 +43,17 @@ describe('OrcaRuntimeService.startCodingGuide', () => {
     expect(result).toEqual({ guideId: 'g1', steps: 1 })
   })
 
+  it('includes paneKey in the payload only when given', async () => {
+    const startCodingGuide = vi.fn()
+    await makeRuntime({ startCodingGuide }).startCodingGuide('id:wt-1', 'type', guide, 'tab:leaf')
+    expect(startCodingGuide).toHaveBeenCalledWith({
+      worktreeId: 'wt-1',
+      paneKey: 'tab:leaf',
+      mode: 'type',
+      guide
+    })
+  })
+
   it('fails when no renderer is attached', async () => {
     await expect(makeRuntime(null).startCodingGuide('id:wt-1', 'watch', guide)).rejects.toThrow(
       'renderer_unavailable'

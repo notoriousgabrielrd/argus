@@ -4,6 +4,8 @@ import { activateTabAndFocusPane } from '@/lib/activate-tab-and-focus-pane'
 import { runSleepWorktree } from '../sidebar/sleep-worktree-flow'
 import type { RepoIcon } from '../../../../shared/repo-icon'
 import { buildDashboardSnapshot, type DashboardSnapshotState } from './build-dashboard-snapshot'
+import { summarizeCodingGuideLibrary } from '../coding-guide/coding-guide-library-summaries'
+import { useCodingGuideSession } from '../coding-guide/coding-guide-session-store'
 import { launchDashboardAgent } from './launch-dashboard-agent'
 
 // Why: cap snapshot rebuilds during bursts of agent-status pings. The board is a
@@ -173,7 +175,11 @@ export function useDashboardPopoutBridge(enabled: boolean): void {
     // icon map and the pop-out keeps the one it already has.
     const publishNow = (withIcons: boolean): void => {
       lastPublishAt = Date.now()
-      const snapshot = buildDashboardSnapshot(useAppStore.getState(), lastPublishAt)
+      const appState = useAppStore.getState()
+      const snapshot = {
+        ...buildDashboardSnapshot(appState, lastPublishAt),
+        codingGuides: summarizeCodingGuideLibrary(appState)
+      }
       const icons = snapshot.repoIconsByRepoId ?? {}
       if (!withIcons && repoIconsUnchanged(icons, lastPublishedRepoIcons)) {
         const { repoIconsByRepoId: _omitted, ...withoutIcons } = snapshot
@@ -216,7 +222,13 @@ export function useDashboardPopoutBridge(enabled: boolean): void {
       open = next
       if (open) {
         if (!unsubscribeStore) {
-          unsubscribeStore = watchSnapshotInputs(publishThrottled)
+          const unwatchApp = watchSnapshotInputs(publishThrottled)
+          // Why: coding guides live in their own store, so the board would not hear of them otherwise.
+          const unwatchGuides = useCodingGuideSession.subscribe(publishThrottled)
+          unsubscribeStore = () => {
+            unwatchApp()
+            unwatchGuides()
+          }
         }
         publishNow(true)
       } else {

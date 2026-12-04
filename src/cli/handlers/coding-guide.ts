@@ -60,10 +60,13 @@ export const CODING_GUIDE_HANDLERS: Record<string, CommandHandler> = {
       )
     }
     const worktree = explicit ?? (await resolveCurrentWorktreeSelector(cwd, client))
+    // Why: ties the guide to the agent session that sent it when the CLI runs inside a pane.
+    const paneKey = process.env.ORCA_PANE_KEY
     const result = await client.call<{ guideId: string; steps: number }>('guide.start', {
       worktree,
       mode: mode.data,
-      guide
+      guide,
+      ...(paneKey && paneKey.length <= 256 ? { paneKey } : {})
     })
     printResult(
       result,

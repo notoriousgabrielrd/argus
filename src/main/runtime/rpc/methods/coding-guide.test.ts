@@ -54,11 +54,28 @@ describe('guide.start RPC', () => {
     const response = await dispatcher.dispatch(
       makeRequest({ worktree: 'id:wt-1', mode: 'type', guide })
     )
-    expect(startCodingGuide).toHaveBeenCalledWith('id:wt-1', 'type', guide)
+    expect(startCodingGuide).toHaveBeenCalledWith('id:wt-1', 'type', guide, undefined)
     expect(response).toMatchObject({
       ok: true,
       result: { guideId: 'g1', steps: 2 }
     })
+  })
+
+  it('forwards a valid paneKey and rejects an empty or oversized one', async () => {
+    const { dispatcher, startCodingGuide } = setup()
+    await dispatcher.dispatch(
+      makeRequest({ worktree: 'id:wt-1', mode: 'watch', guide, paneKey: 'tab-1:leaf-1' })
+    )
+    expect(startCodingGuide).toHaveBeenCalledWith('id:wt-1', 'watch', guide, 'tab-1:leaf-1')
+
+    startCodingGuide.mockClear()
+    for (const paneKey of ['', 'x'.repeat(257)]) {
+      const response = await dispatcher.dispatch(
+        makeRequest({ worktree: 'id:wt-1', mode: 'watch', guide, paneKey })
+      )
+      expect(response).toMatchObject({ ok: false })
+    }
+    expect(startCodingGuide).not.toHaveBeenCalled()
   })
 
   it('rejects an invalid guide without reaching the runtime', async () => {

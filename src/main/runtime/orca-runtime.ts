@@ -8903,13 +8903,19 @@ export class OrcaRuntimeService {
   async startCodingGuide(
     worktreeSelector: string,
     mode: CodingGuideMode,
-    guide: CodingGuide
+    guide: CodingGuide,
+    paneKey?: string
   ): Promise<{ guideId: string; steps: number }> {
     const { worktree } = await this.resolveRuntimeFileTarget(worktreeSelector)
     if (!this.notifier?.startCodingGuide) {
       throw new Error('renderer_unavailable')
     }
-    this.notifier.startCodingGuide({ worktreeId: worktree.id, mode, guide })
+    this.notifier.startCodingGuide({
+      worktreeId: worktree.id,
+      ...(paneKey ? { paneKey } : {}),
+      mode,
+      guide
+    })
     return { guideId: guide.id, steps: guide.steps.length }
   }
 

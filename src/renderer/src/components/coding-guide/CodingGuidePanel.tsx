@@ -1,5 +1,15 @@
 import React from 'react'
-import { ChevronsRight, Minus, Pause, Play, RotateCcw, Undo2, X } from 'lucide-react'
+import {
+  Check,
+  ChevronsRight,
+  Keyboard,
+  Minus,
+  Pause,
+  Play,
+  RotateCcw,
+  Undo2,
+  X
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
@@ -10,9 +20,10 @@ import { cn } from '@/lib/utils'
 import {
   advanceCodingGuide,
   closeCodingGuide,
+  commandCodingGuideTyping,
+  discardCodingGuide,
   finishCodingGuideStepNow,
   playCodingGuideStep,
-  stepBackCodingGuide,
   toggleCodingGuidePause
 } from './coding-guide-player'
 import {
@@ -22,7 +33,12 @@ import {
   type CodingGuidePhase,
   type CodingGuideSpeed
 } from './coding-guide-session-store'
+import type { CodingGuideMode } from '../../../../shared/coding-guide'
+import { stepBackCodingGuide } from './coding-guide-step-undo'
 import { CodingGuideBubble } from './CodingGuideBubble'
+import { CodingGuideChooser } from './CodingGuideChooser'
+import { CodingGuideIntro } from './CodingGuideIntro'
+import { CodingGuideTypeHint } from './CodingGuideTypeHint'
 import { CodingGuideStepList } from './CodingGuideStepList'
 import { useDraggablePosition } from './useDraggablePosition'
 import './coding-guide.css'
@@ -37,16 +53,37 @@ function speedLabel(speed: CodingGuideSpeed): string {
   return translate('codingGuide.speed.fast', 'Fast')
 }
 
-function PrimaryAction({ phase }: { phase: CodingGuidePhase }): React.JSX.Element {
+function PrimaryAction({
+  phase,
+  mode,
+  guideId
+}: {
+  phase: CodingGuidePhase
+  mode: CodingGuideMode
+  guideId: string
+}): React.JSX.Element | null {
   switch (phase) {
+    case 'intro':
+      return null
     case 'ready':
       return (
         <Button size="sm" onClick={() => void playCodingGuideStep()}>
-          <Play />
-          {translate('codingGuide.action.play', 'Play step')}
+          {mode === 'type' ? <Keyboard /> : <Play />}
+          {mode === 'type'
+            ? translate('codingGuide.action.startTyping', 'Start typing')
+            : translate('codingGuide.action.play', 'Play step')}
         </Button>
       )
     case 'playing':
+      // Why: in type mode the user is the one typing, so the step ends when they say so.
+      if (mode === 'type') {
+        return (
+          <Button size="sm" onClick={() => commandCodingGuideTyping('done')}>
+            <Check />
+            {translate('codingGuide.action.stepDone', 'Step done')}
+          </Button>
+        )
+      }
       return (
         <Button size="sm" variant="outline" onClick={toggleCodingGuidePause}>
           <Pause />
@@ -82,29 +119,50 @@ function PrimaryAction({ phase }: { phase: CodingGuidePhase }): React.JSX.Elemen
       )
     case 'finished':
       return (
-        <Button size="sm" onClick={closeCodingGuide}>
+        <Button size="sm" onClick={() => discardCodingGuide(guideId)}>
           {translate('codingGuide.action.done', 'Done')}
         </Button>
       )
   }
 }
 
-/** Mounted while a guide is active: the full panel, or its bubble when minimized. */
+/** Mounted while any guide is kept: the open guide, its bubble, or the way back to the ones put away. */
 export function CodingGuidePanel(): React.JSX.Element | null {
   const session = useCodingGuideSession((state) => state.session)
   const minimized = useCodingGuideSession((state) => state.minimized)
-  if (!session) {
-    return null
+  const library = useCodingGuideSession((state) => state.library)
+  const chooserOpen = useCodingGuideSession((state) => state.chooserOpen)
+  if (session && !minimized) {
+    return <CodingGuideWindow />
   }
-  if (minimized) {
+  if (session) {
     return (
       <CodingGuideBubble
-        done={session.stepStatuses.filter((status) => status === 'done').length}
-        total={session.guide.steps.length}
+        label={`${session.stepStatuses.filter((status) => status === 'done').length}/${session.guide.steps.length}`}
+        onOpen={() => useCodingGuideSession.getState().setMinimized(false)}
       />
     )
   }
-  return <CodingGuideWindow />
+  if (library.length === 0) {
+    return null
+  }
+  if (chooserOpen) {
+    return <CodingGuideChooser />
+  }
+  return (
+    <CodingGuideBubble
+      label={String(library.length)}
+      onOpen={() => {
+        const store = useCodingGuideSession.getState()
+        // One guide waiting needs no list: open it.
+        if (library.length === 1) {
+          store.open(library[0].payload.guide.id)
+        } else {
+          store.setChooserOpen(true)
+        }
+      }}
+    />
+  )
 }
 
 /** Floating companion to the editor while a guide plays: what this step does, why, and the controls. */
@@ -118,6 +176,7 @@ function CodingGuideWindow(): React.JSX.Element | null {
   const autoAdvance = useCodingGuideSession((state) => state.autoAdvance)
   const setCharsPerSecond = useCodingGuideSession((state) => state.setCharsPerSecond)
   const setAutoAdvance = useCodingGuideSession((state) => state.setAutoAdvance)
+  const setMode = useCodingGuideSession((state) => state.setMode)
   if (!session) {
     return null
   }
@@ -132,7 +191,8 @@ function CodingGuideWindow(): React.JSX.Element | null {
       aria-label={translate('codingGuide.panel.label', 'Coding guide')}
       className={cn(
         'coding-guide-panel scrollbar-sleek fixed z-40 flex max-h-[calc(100vh-1rem)] w-[380px] flex-col gap-3 overflow-y-auto rounded-xl border border-border bg-popover p-3 text-popover-foreground',
-        !position && 'right-4 bottom-4'
+        // Why right-[72px]: the floating-terminal toggle owns the 24–60px band from the right edge and stacks above this.
+        !position && 'right-[72px] bottom-4'
       )}
       style={position ?? undefined}
       data-coding-guide-phase={phase}
@@ -145,9 +205,11 @@ function CodingGuideWindow(): React.JSX.Element | null {
           data-coding-guide-drag-handle
         >
           <span className="text-[11px] font-semibold tracking-[0.05em] text-muted-foreground uppercase">
-            {session.mode === 'watch'
-              ? translate('codingGuide.panel.watchMode', 'Coding guide · Watch')
-              : translate('codingGuide.panel.typeMode', 'Coding guide · Type')}
+            {phase === 'intro'
+              ? translate('codingGuide.panel.label', 'Coding guide')
+              : session.mode === 'watch'
+                ? translate('codingGuide.panel.watchMode', 'Coding guide · Watch')
+                : translate('codingGuide.panel.typeMode', 'Coding guide · Type')}
           </span>
           <span className="truncate text-sm font-medium">{guide.title}</span>
         </div>
@@ -169,123 +231,151 @@ function CodingGuideWindow(): React.JSX.Element | null {
         </Button>
       </header>
 
-      <div className="flex items-center gap-2">
-        <Progress value={(doneCount / guide.steps.length) * 100} className="h-1" />
-        <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
-          {translate('codingGuide.panel.progress', 'Step {{current}} of {{total}}', {
-            current: stepIndex + 1,
-            total: guide.steps.length
-          })}
-        </span>
-      </div>
+      {phase === 'intro' ? (
+        <CodingGuideIntro session={session} />
+      ) : (
+        <>
+          <div className="flex items-center gap-2">
+            <Progress value={(doneCount / guide.steps.length) * 100} className="h-1" />
+            <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
+              {translate('codingGuide.panel.progress', 'Step {{current}} of {{total}}', {
+                current: stepIndex + 1,
+                total: guide.steps.length
+              })}
+            </span>
+          </div>
 
-      {session.mode === 'type' ? (
-        <p className="rounded-md bg-muted px-2 py-1.5 text-[12px] text-muted-foreground">
-          {translate(
-            'codingGuide.panel.typeModeUnavailable',
-            'Typing over ghost text is not available yet. Playing a step types it for you.'
-          )}
-        </p>
-      ) : null}
-
-      {step ? (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium">{step.title}</span>
-          <span className="truncate font-mono text-[12px] text-muted-foreground">{step.file}</span>
-          {step.explanation ? (
-            <p className="scrollbar-sleek max-h-32 overflow-y-auto text-[12px] leading-relaxed whitespace-pre-wrap">
-              {step.explanation}
-            </p>
-          ) : null}
-          {step.check ? (
-            <div className="flex flex-col gap-0.5 rounded-md bg-muted px-2 py-1.5">
-              <span className="text-[11px] font-semibold tracking-[0.05em] text-muted-foreground uppercase">
-                {translate('codingGuide.panel.check', 'Check')}
+          {step ? (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-medium">{step.title}</span>
+              <span className="truncate font-mono text-[12px] text-muted-foreground">
+                {step.file}
               </span>
-              <p className="text-[12px] whitespace-pre-wrap">{step.check}</p>
+              {step.explanation ? (
+                <p className="scrollbar-sleek max-h-32 overflow-y-auto text-[12px] leading-relaxed whitespace-pre-wrap">
+                  {step.explanation}
+                </p>
+              ) : null}
+              {step.check ? (
+                <div className="flex flex-col gap-0.5 rounded-md bg-muted px-2 py-1.5">
+                  <span className="text-[11px] font-semibold tracking-[0.05em] text-muted-foreground uppercase">
+                    {translate('codingGuide.panel.check', 'Check')}
+                  </span>
+                  <p className="text-[12px] whitespace-pre-wrap">{step.check}</p>
+                </div>
+              ) : null}
             </div>
           ) : null}
-        </div>
-      ) : null}
 
-      {guide.verification && phase === 'ready' && stepIndex === 0 ? (
-        <div className="flex flex-col gap-0.5 rounded-md bg-muted px-2 py-1.5">
-          <span className="text-[11px] font-semibold tracking-[0.05em] text-muted-foreground uppercase">
-            {translate('codingGuide.panel.verified', 'Tested before scripting')}
-          </span>
-          <code className="truncate font-mono text-[12px]">{guide.verification.command}</code>
-          {guide.verification.result ? (
-            <p className="text-[12px] text-muted-foreground">{guide.verification.result}</p>
+          {session.typing && phase === 'playing' ? (
+            <CodingGuideTypeHint typing={session.typing} />
           ) : null}
-        </div>
-      ) : null}
 
-      {session.failure ? (
-        <p role="alert" className="text-[12px] text-destructive">
-          {session.failure}
-        </p>
-      ) : null}
-
-      {phase === 'finished' ? (
-        <p className="text-[12px] text-muted-foreground">
-          {translate('codingGuide.panel.finished', 'Every step is written and saved.')}
-        </p>
-      ) : null}
-
-      <CodingGuideStepList steps={guide.steps} statuses={stepStatuses} currentIndex={stepIndex} />
-
-      <footer className="flex flex-col gap-3 border-t border-border pt-3">
-        <div className="flex items-center gap-3">
-          <ToggleGroup
-            type="single"
-            size="sm"
-            variant="outline"
-            value={String(charsPerSecond)}
-            aria-label={translate('codingGuide.speed.label', 'Typing speed')}
-            onValueChange={(value) => {
-              const speed = CODING_GUIDE_SPEEDS.find((option) => String(option) === value)
-              if (speed) {
-                setCharsPerSecond(speed)
-              }
-            }}
-          >
-            {CODING_GUIDE_SPEEDS.map((speed) => (
-              <ToggleGroupItem key={speed} value={String(speed)} className="text-[12px]">
-                {speedLabel(speed)}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          <div className="flex items-center gap-1.5">
-            <Switch
-              id="coding-guide-auto-advance"
-              checked={autoAdvance}
-              onCheckedChange={setAutoAdvance}
-            />
-            <Label htmlFor="coding-guide-auto-advance" className="text-[12px] font-normal">
-              {translate('codingGuide.panel.autoAdvance', 'Auto-advance')}
-            </Label>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={codingGuideStepBackIndex(session) === null}
-            onClick={() => void stepBackCodingGuide()}
-          >
-            <Undo2 />
-            {translate('codingGuide.action.back', 'Back')}
-          </Button>
-          <span className="flex-1" />
-          {typing ? (
-            <Button size="sm" variant="ghost" onClick={finishCodingGuideStepNow}>
-              <ChevronsRight />
-              {translate('codingGuide.action.finishStep', 'Finish step')}
-            </Button>
+          {session.failure ? (
+            <p role="alert" className="text-[12px] text-destructive">
+              {session.failure}
+            </p>
           ) : null}
-          <PrimaryAction phase={phase} />
-        </div>
-      </footer>
+
+          {phase === 'finished' ? (
+            <p className="text-[12px] text-muted-foreground">
+              {translate('codingGuide.panel.finished', 'Every step is written and saved.')}
+            </p>
+          ) : null}
+
+          <CodingGuideStepList
+            steps={guide.steps}
+            statuses={stepStatuses}
+            currentIndex={stepIndex}
+          />
+
+          <footer className="flex flex-col gap-3 border-t border-border pt-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <ToggleGroup
+                type="single"
+                size="sm"
+                variant="outline"
+                value={session.mode}
+                // Why: a step already being written keeps its mode, so the switch waits for the step to end.
+                disabled={typing || phase === 'reverting'}
+                aria-label={translate('codingGuide.mode.label', 'Guide mode')}
+                onValueChange={(value) => {
+                  if (value === 'watch' || value === 'type') {
+                    setMode(value)
+                  }
+                }}
+              >
+                <ToggleGroupItem value="watch" className="text-[12px]">
+                  {translate('codingGuide.mode.watch', 'Watch')}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="type" className="text-[12px]">
+                  {translate('codingGuide.mode.type', 'Type')}
+                </ToggleGroupItem>
+              </ToggleGroup>
+              {session.mode === 'watch' ? (
+                <ToggleGroup
+                  type="single"
+                  size="sm"
+                  variant="outline"
+                  value={String(charsPerSecond)}
+                  aria-label={translate('codingGuide.speed.label', 'Typing speed')}
+                  onValueChange={(value) => {
+                    const speed = CODING_GUIDE_SPEEDS.find((option) => String(option) === value)
+                    if (speed) {
+                      setCharsPerSecond(speed)
+                    }
+                  }}
+                >
+                  {CODING_GUIDE_SPEEDS.map((speed) => (
+                    <ToggleGroupItem key={speed} value={String(speed)} className="text-[12px]">
+                      {speedLabel(speed)}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              ) : null}
+              <div className="flex items-center gap-1.5">
+                <Switch
+                  id="coding-guide-auto-advance"
+                  checked={autoAdvance}
+                  onCheckedChange={setAutoAdvance}
+                />
+                <Label htmlFor="coding-guide-auto-advance" className="text-[12px] font-normal">
+                  {translate('codingGuide.panel.autoAdvance', 'Auto-advance')}
+                </Label>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={codingGuideStepBackIndex(session) === null}
+                onClick={() => void stepBackCodingGuide()}
+              >
+                <Undo2 />
+                {translate('codingGuide.action.back', 'Back')}
+              </Button>
+              <span className="flex-1" />
+              {typing && session.mode === 'watch' ? (
+                <Button size="sm" variant="ghost" onClick={finishCodingGuideStepNow}>
+                  <ChevronsRight />
+                  {translate('codingGuide.action.finishStep', 'Finish step')}
+                </Button>
+              ) : null}
+              {typing && session.mode === 'type' && session.typing?.stage !== 'manual' ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => commandCodingGuideTyping('use-suggestion')}
+                >
+                  <ChevronsRight />
+                  {translate('codingGuide.action.useSuggestion', 'Use suggestion')}
+                </Button>
+              ) : null}
+              <PrimaryAction phase={phase} mode={session.mode} guideId={guide.id} />
+            </div>
+          </footer>
+        </>
+      )}
     </section>
   )
 }

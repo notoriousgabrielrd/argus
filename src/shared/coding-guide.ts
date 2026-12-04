@@ -73,6 +73,8 @@ export type CodingGuide = z.infer<typeof CodingGuideSchema>
 /** What main pushes to the renderer when an agent starts a guide. */
 export type CodingGuideStartPayload = {
   worktreeId: string
+  /** Pane of the agent that sent the guide, when the CLI ran inside one — ties the guide to its session. */
+  paneKey?: string
   mode: CodingGuideMode
   guide: CodingGuide
 }

@@ -2618,6 +2618,7 @@ export type PreloadApi = {
     setExpanded: (args: { expanded: boolean }) => Promise<void>
     onExpandedChanged: (callback: (expanded: boolean) => void) => () => void
     revealAgent: (args: DashboardRevealAgentArgs) => Promise<void>
+    openCodingGuide: (args: { guideId: string }) => Promise<void>
   }
   terminalPreview: {
     connect: (
@@ -3455,6 +3456,7 @@ export type PreloadApi = {
   }
   codingGuide: {
     onStart: (callback: (payload: CodingGuideStartPayload) => void) => () => void
+    onOpen: (callback: (args: { guideId: string }) => void) => () => void
   }
   runtime: {
     syncWindowGraph: (graph: RuntimeSyncWindowGraph) => Promise<RuntimeSyncWindowGraphResult>

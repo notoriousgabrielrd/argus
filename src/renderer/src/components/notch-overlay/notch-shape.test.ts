@@ -42,16 +42,6 @@ describe('notchLayout', () => {
       notchLayout({
         notchWidth: 190,
         notchHeight: 33,
-        expanded: false,
-        active: true,
-        expandedContentHeight: 150,
-        toastContentHeight: 40
-      })
-    ).toEqual({ width: 380, height: 87, pillCorner: 22 })
-    expect(
-      notchLayout({
-        notchWidth: 190,
-        notchHeight: 33,
         expanded: true,
         active: true,
         expandedContentHeight: 150,

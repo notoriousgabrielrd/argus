@@ -3,7 +3,8 @@ import { CodingGuideSchema } from './coding-guide'
 import {
   applyCodingGuideEditPlan,
   codingGuideOffsetToPosition,
-  planCodingGuideEdit
+  planCodingGuideEdit,
+  planCodingGuideLineEdit
 } from './coding-guide-edit-plan'
 
 describe('planCodingGuideEdit', () => {
@@ -61,6 +62,57 @@ describe('codingGuideOffsetToPosition', () => {
   })
 })
 
+describe('planCodingGuideLineEdit', () => {
+  function lineEdit(content: string | null, edit: Parameters<typeof planCodingGuideEdit>[1]) {
+    const planned = planCodingGuideEdit(content, edit)
+    if (!planned.ok) {
+      throw new Error(planned.reason)
+    }
+    return planCodingGuideLineEdit(content ?? '', planned.plan)
+  }
+
+  it('turns an insertion that starts mid-line into whole inserted lines', () => {
+    const content = 'for (x) {\n    total += x\n}\n'
+    expect(
+      lineEdit(content, {
+        kind: 'edit',
+        oldText: '    total += x\n',
+        newText: '    if (x < 0) {\n      fail()\n    }\n    total += x\n'
+      })
+    ).toEqual({
+      startLine: 1,
+      removedLines: [],
+      insertedLines: ['    if (x < 0) {', '      fail()', '    }']
+    })
+  })
+
+  it('reports replaced and deleted lines whole', () => {
+    expect(lineEdit('a\n  return 1\n}\n', { kind: 'edit', oldText: '1', newText: '2' })).toEqual({
+      startLine: 1,
+      removedLines: ['  return 1'],
+      insertedLines: ['  return 2']
+    })
+    expect(lineEdit('a\nb\nc\n', { kind: 'edit', oldText: 'b\n', newText: '' })).toEqual({
+      startLine: 1,
+      removedLines: ['b'],
+      insertedLines: []
+    })
+  })
+
+  it('treats a new file and an append past the last line as insertions', () => {
+    expect(lineEdit(null, { kind: 'create', text: 'a\nb\n' })).toEqual({
+      startLine: 0,
+      removedLines: [],
+      insertedLines: ['a', 'b']
+    })
+    expect(lineEdit('a', { kind: 'edit', oldText: 'a', newText: 'a\nb' })).toEqual({
+      startLine: 1,
+      removedLines: [],
+      insertedLines: ['b']
+    })
+  })
+})
+
 describe('CodingGuideSchema', () => {
   const step = {
     id: 's1',
@@ -76,7 +128,14 @@ describe('CodingGuideSchema', () => {
   })
 
   it('rejects paths that leave the workspace and duplicate step ids', () => {
-    for (const file of ['/etc/passwd', '../a.ts', 'src/../../a.ts', 'C:/a.ts', 'src\\a.ts', 'a//b']) {
+    for (const file of [
+      '/etc/passwd',
+      '../a.ts',
+      'src/../../a.ts',
+      'C:/a.ts',
+      'src\\a.ts',
+      'a//b'
+    ]) {
       expect(CodingGuideSchema.safeParse({ ...guide, steps: [{ ...step, file }] }).success).toBe(
         false
       )
