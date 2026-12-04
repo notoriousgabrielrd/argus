@@ -105,6 +105,46 @@ describe('OrcaRuntimeService project-agent seats', () => {
     await rm(workspace, { recursive: true, force: true })
   })
 
+  describe('resolveTerminalSeatForSender', () => {
+    it('resolves the seat occupant in the sender worktree', async () => {
+      seedPane('sender', 'leaf-2')
+      session.seatAssignmentsByWorktree = { [WORKTREE_ID]: { AUDITOR: 'leaf-1' } }
+
+      await expect(runtime.resolveTerminalSeatForSender('auditor', 'sender')).resolves.toEqual({
+        handle: 'term-leaf-1',
+        seat: 'AUDITOR'
+      })
+    })
+
+    it('reports a defined but unoccupied seat as not assigned', async () => {
+      seedPane('sender', 'leaf-2')
+
+      await expect(runtime.resolveTerminalSeatForSender('AUDITOR', 'sender')).rejects.toThrow(
+        'seat_not_assigned:AUDITOR'
+      )
+    })
+
+    it('reports a seat the project never defined', async () => {
+      seedPane('sender', 'leaf-2')
+
+      await expect(runtime.resolveTerminalSeatForSender('GHOST', 'sender')).rejects.toThrow(
+        /^unknown_project_agent:GHOST:/
+      )
+    })
+
+    it('fails when the sender terminal cannot be resolved', async () => {
+      vi.spyOn(runtime as unknown as SeatInternals, 'resolveSeatPaneForHandle').mockImplementation(
+        () => {
+          throw new Error('terminal_handle_stale')
+        }
+      )
+
+      await expect(runtime.resolveTerminalSeatForSender('AUDITOR', 'nobody')).rejects.toThrow(
+        'sender_terminal_unresolved'
+      )
+    })
+  })
+
   it('persists the assignment keyed by seat name', async () => {
     seedPane('term-1', 'leaf-1')
 

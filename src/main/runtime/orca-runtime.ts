@@ -55,6 +55,7 @@ import {
   type AgentStatusOrchestrationContext,
   type AgentStatusEntry
 } from '../../shared/agent-status-types'
+import { resolvePublishedPaneAgentIdentity } from '../../shared/published-pane-agent-identity'
 import { indexAgentStatusRowsByPaneKey } from '../agent-hooks/agent-status-pane-index'
 import type { AgentHookAuthorityAttestation } from '../agent-hooks/server'
 import type {
@@ -12540,6 +12541,8 @@ export class OrcaRuntimeService {
     }
     this.restoredOrchestrationAuthorityByPtyId.delete(ptyId)
     pty.launchToken = null
+    // Why: a reused pane must not keep the retired agent's identity.
+    pty.launchAgent = null
     const paneKeys = new Set<string>()
     if (pty.paneKey && parsePaneKey(pty.paneKey)) {
       paneKeys.add(pty.paneKey)
@@ -25492,6 +25495,17 @@ export class OrcaRuntimeService {
     const worktreeIds = worktreeSelector
       ? [(await this.resolveSeatWorkspaceSelector(worktreeSelector)).id]
       : await this.worktreeIdsToSearchForSeats()
+    const handle = await this.findSeatOccupantHandle(seat, worktreeIds)
+    if (handle) {
+      return { handle, seat }
+    }
+    throw new Error(`seat_not_assigned:${seat}`)
+  }
+
+  private async findSeatOccupantHandle(
+    seat: string,
+    worktreeIds: readonly string[]
+  ): Promise<string | null> {
     for (const worktreeId of worktreeIds) {
       const leafId = this.getSeatMapForWorktree(worktreeId)[seat]
       if (leafId === undefined) {
@@ -25499,9 +25513,35 @@ export class OrcaRuntimeService {
       }
       const resolved = await this.resolveHandleForSeatOccupant(leafId)
       if (resolved) {
-        return { handle: resolved, seat }
+        return resolved
       }
     }
+    return null
+  }
+
+  /**
+   * Resolves `seat:<NAME>` in the sender's own workspace, for `orchestration send --to`.
+   *
+   * Why the sender's workspace: seats are unique per worktree, and an RPC has no cwd.
+   * Throws `seat_not_assigned:<SEAT>` for a defined-but-vacant seat, and the
+   * `unknown_project_agent`/`no_project_agents` errors for a name the project never defined.
+   */
+  async resolveTerminalSeatForSender(
+    seatName: string,
+    senderHandle: string
+  ): Promise<RuntimeTerminalSeatResolve> {
+    const seat = normalizeSeatName(seatName)
+    let worktreeId: string
+    try {
+      worktreeId = this.resolveSeatPaneForHandle(senderHandle).worktreeId
+    } catch {
+      throw new Error('sender_terminal_unresolved')
+    }
+    const handle = await this.findSeatOccupantHandle(seat, [worktreeId])
+    if (handle) {
+      return { handle, seat }
+    }
+    await this.assertSeatDefinedByProject(worktreeId, seat)
     throw new Error(`seat_not_assigned:${seat}`)
   }
 
@@ -30622,8 +30662,30 @@ export class OrcaRuntimeService {
       writable: provenAbsent ? false : leaf.writable,
       lastOutputAt: leaf.lastOutputAt,
       preview: leaf.preview,
-      seat: this.seatForLeaf(leaf.worktreeId, leaf.leafId)
+      seat: this.seatForLeaf(leaf.worktreeId, leaf.leafId),
+      ...this.publishedAgentIdentityField(
+        pty,
+        isTerminalLeafId(leaf.leafId) ? makePaneKey(leaf.tabId, leaf.leafId) : null
+      )
     }
+  }
+
+  private publishedAgentIdentityField(
+    pty: RuntimePtyWorktreeRecord | undefined,
+    paneKey: string | null
+  ): { agentIdentity?: TuiAgent } {
+    const hookPaneKey = paneKey ?? pty?.paneKey ?? null
+    const hookRow = this.getHookAgentRowForPane(
+      hookPaneKey ? (this.getAgentProviderSessionRowsForPaneFn?.(hookPaneKey) ?? []) : []
+    )
+    const liveRunning = hookRow.live !== null && hookRow.live.payload.state !== 'done'
+    const agentIdentity = resolvePublishedPaneAgentIdentity({
+      liveHookAgents: liveRunning ? [hookRow.agentType] : [],
+      foregroundAgents: [pty?.foregroundAgent],
+      launchAgents: [pty?.launchAgent],
+      doneHookAgents: liveRunning ? [] : [hookRow.agentType]
+    })
+    return agentIdentity ? { agentIdentity } : {}
   }
 
   // Returns the worktrees whose stored snapshot object changed during this
@@ -32506,7 +32568,8 @@ export class OrcaRuntimeService {
       lastOutputAt: pty.lastOutputAt,
       preview: pty.preview,
       // An orphaned PTY has no pane identity, so it cannot hold a seat.
-      seat: orphaned ? null : this.seatForLeaf(pty.worktreeId, pane.leafId)
+      seat: orphaned ? null : this.seatForLeaf(pty.worktreeId, pane.leafId),
+      ...this.publishedAgentIdentityField(pty, orphaned ? null : pty.paneKey)
     }
   }
 

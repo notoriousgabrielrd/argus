@@ -148,6 +148,8 @@ Rules:
 - Use `ask` when a worker needs a blocking answer from the coordinator; it defaults to the active Dispatch's Run. Timeout or disconnect leaves the question pending, so resume by its original message ID instead of asking again.
 - `check --wait` returns one bounded Delivery, not every future completion. Process every message, acknowledge it, then keep waiting until every expected Dispatch settles.
 - Group addresses include `@all`, `@idle`, `@claude`, `@codex`, `@opencode`, `@gemini`, `@droid`, `@grok`, `@cursor`, and `@worktree:<id>`.
+- `@<agent>` groups route by the pane's resolved identity (live hook, foreground process, launch agent, finished hook), never by its title. A pane whose agent is unknown receives nothing, so a group send can reach zero panes; address those by handle or seat.
+- `--to seat:<NAME>` sends to the pane holding that seat in the sender's workspace. A vacant seat fails with `seat_not_assigned`, a name the project never defined with `seat_unknown`; nothing is delivered in either case.
 - Message types include `status`, `dispatch`, `worker_done`, `merge_ready`, `escalation`, `handoff`, `question`, `decision_gate` (legacy/gates), and `heartbeat`.
 - Use group addresses only for messages that are genuinely useful to many terminals, such as `status` broadcasts or intentional fan-out questions. Do not send dispatch lifecycle messages to groups.
 - `worker_done` belongs to the active Dispatch and defaults to its Run mailbox; never target a group.
