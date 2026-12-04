@@ -12,6 +12,7 @@ import { MESSAGE_TYPES } from '../../orchestration/types'
 import { buildDispatchPreamble } from '../../orchestration/preamble'
 import { formatMessageBanner } from '../../orchestration/formatter'
 import { isGroupAddress, resolveGroupAddress } from '../../orchestration/groups'
+import { isSeatRecipient, resolveSeatRecipient } from '../../orchestration/seat-recipient'
 import { reconcileLifecycleMessage } from '../../orchestration/lifecycle-reconciliation'
 import { waitForFederatedLifecycleSettlement } from '../../orchestration/federation-lifecycle-settlement'
 import { abbreviateOrchestrationTasks } from '../../../../shared/orchestration-task-summary'
@@ -497,6 +498,9 @@ export const ORCHESTRATION_METHODS: RpcMethod[] = [
           },
           ...(lifecycle ? { lifecycle } : {})
         }
+      }
+      if (isSeatRecipient(params.to)) {
+        params = { ...params, to: await resolveSeatRecipient(runtime, params.to, from) }
       }
       const routing = resolveMessageRun(runtime, {
         from,

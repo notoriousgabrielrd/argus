@@ -456,6 +456,9 @@ export type RuntimeTerminalSummary = {
   /** Project-agent seat occupying this pane, or null when unseated. Optional so an
    *  older peer that never publishes it stays readable (wire compat Rule 1). */
   seat?: string | null
+  /** Agent running in the pane, resolved from hook/process/launch evidence — never the title.
+   *  Absent when unknown. Optional for wire compat (Rule 1). */
+  agentIdentity?: TuiAgent
 }
 
 export type RuntimeTerminalVisualTerminalNode = {

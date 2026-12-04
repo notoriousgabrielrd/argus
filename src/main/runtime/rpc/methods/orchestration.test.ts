@@ -710,7 +710,8 @@ describe('orchestration RPC methods', () => {
         connected: opts.connected ?? true,
         writable: opts.writable ?? true,
         lastOutputAt: opts.lastOutputAt ?? null,
-        preview: opts.preview ?? ''
+        preview: opts.preview ?? '',
+        ...(opts.agentIdentity ? { agentIdentity: opts.agentIdentity } : {})
       }
     }
 
@@ -817,11 +818,12 @@ describe('orchestration RPC methods', () => {
       expect(result.messages[0].to_handle).toBe('term_b')
     })
 
-    it('fans out agent name group (@claude) by title match', async () => {
+    it('fans out agent name group (@claude) by resolved identity, not title', async () => {
       setupWithTerminals([
-        makeSummary('term_a', { title: 'Claude Code' }),
-        makeSummary('term_b', { title: 'Claude Code' }),
-        makeSummary('term_c', { title: 'Codex' })
+        makeSummary('term_a', { agentIdentity: 'claude' }),
+        makeSummary('term_b', { agentIdentity: 'claude' }),
+        makeSummary('term_c', { agentIdentity: 'codex', title: 'Claude Code' }),
+        makeSummary('term_d', { title: 'Claude Code' })
       ])
 
       const result = (await call('orchestration.send', {
@@ -834,10 +836,10 @@ describe('orchestration RPC methods', () => {
       expect(result.messages[0].to_handle).toBe('term_b')
     })
 
-    it('fans out @droid by title match', async () => {
+    it('fans out @droid by resolved identity', async () => {
       setupWithTerminals([
-        makeSummary('term_a', { title: 'Codex' }),
-        makeSummary('term_b', { title: 'Droid ready' }),
+        makeSummary('term_a', { agentIdentity: 'codex' }),
+        makeSummary('term_b', { agentIdentity: 'droid' }),
         makeSummary('term_c', { title: 'Android build' })
       ])
 
@@ -851,11 +853,11 @@ describe('orchestration RPC methods', () => {
       expect(result.messages[0].to_handle).toBe('term_b')
     })
 
-    it('fans out @cursor by title match without claiming a cursor-mentioning title', async () => {
+    it('fans out @cursor by resolved identity without claiming a cursor-mentioning title', async () => {
       setupWithTerminals([
-        makeSummary('term_a', { title: 'Codex' }),
-        makeSummary('term_b', { title: 'Cursor ready' }),
-        makeSummary('term_c', { title: '✳ Fix the text cursor blink' })
+        makeSummary('term_a', { agentIdentity: 'codex' }),
+        makeSummary('term_b', { agentIdentity: 'cursor' }),
+        makeSummary('term_c', { agentIdentity: 'claude', title: '✳ Fix the text cursor blink' })
       ])
 
       const result = (await call('orchestration.send', {
@@ -866,6 +868,44 @@ describe('orchestration RPC methods', () => {
 
       expect(result.recipients).toBe(1)
       expect(result.messages[0].to_handle).toBe('term_b')
+    })
+
+    it('routes --to seat:<NAME> to the seat occupant resolved for the sender', async () => {
+      setupWithTerminals([makeSummary('term_a'), makeSummary('term_seat')])
+      const resolve = vi
+        .spyOn(runtime, 'resolveTerminalSeatForSender')
+        .mockResolvedValue({ handle: 'term_seat', seat: 'ENGINEER' })
+
+      const result = (await call('orchestration.send', {
+        from: 'term_a',
+        to: 'seat:engineer',
+        subject: 'to seat'
+      })) as { message: { to_handle: string } }
+
+      expect(resolve).toHaveBeenCalledWith('ENGINEER', 'term_a')
+      expect(result.message.to_handle).toBe('term_seat')
+    })
+
+    it('fails --to seat:<NAME> for a vacant seat and delivers nothing', async () => {
+      setupWithTerminals([makeSummary('term_a')])
+      vi.spyOn(runtime, 'resolveTerminalSeatForSender').mockRejectedValue(
+        new Error('seat_not_assigned:ENGINEER')
+      )
+
+      await expect(
+        call('orchestration.send', { from: 'term_a', to: 'seat:ENGINEER', subject: 'x' })
+      ).rejects.toMatchObject({ code: 'seat_not_assigned' })
+    })
+
+    it('fails --to seat:<NAME> for a seat the project never defined', async () => {
+      setupWithTerminals([makeSummary('term_a')])
+      vi.spyOn(runtime, 'resolveTerminalSeatForSender').mockRejectedValue(
+        new Error('unknown_project_agent:GHOST:AUDITOR')
+      )
+
+      await expect(
+        call('orchestration.send', { from: 'term_a', to: 'seat:GHOST', subject: 'x' })
+      ).rejects.toMatchObject({ code: 'seat_unknown' })
     })
 
     it('fans out @worktree:<id> to matching worktree', async () => {
