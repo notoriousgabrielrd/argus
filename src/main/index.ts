@@ -60,9 +60,10 @@ import {
   sweepRestoredSubagentsWithoutLiveAgent
 } from './agent-hooks/restored-subagent-liveness-sweep'
 import {
-  applyAgentStatusHooksEnabled,
+  installManagedAgentHooks,
   isAgentStatusHooksEnabled,
-  removeManagedAgentHooks
+  resolveStartupManagedHookAction,
+  shouldContinueManagedHookStartup
 } from './agent-hooks/managed-agent-hook-controls'
 import { initCohortClassifier } from './telemetry/cohort-classifier'
 import { initOnboardingCohortClassifier } from './telemetry/onboarding-cohort-classifier'
@@ -2823,23 +2824,24 @@ void app.whenReady().then(async () => {
       userDataPath: app.getPath('userData')
     })
   }
-  if (shouldInstallManagedHooks(is.dev)) {
-    // Why: check the persisted off switch before any auto-install so removed hooks don't silently reappear on launch.
-    if (isAgentStatusHooksEnabled(store.getSettings())) {
-      const managedHookStore = store
-      void applyAgentStatusHooksEnabled(true, managedHookStore.getSettings(), {
-        shouldHydrateShellPath: app.isPackaged,
-        onInstallError: recordManagedHookInstallFailure,
-        shouldContinue: (agent) => {
-          const settings = managedHookStore.getSettings()
-          return isAgentStatusHooksEnabled(settings) && !settings.disabledTuiAgents.includes(agent)
-        }
-      }).catch((error) => {
-        console.warn('[agent-hooks] failed to reconcile managed hooks on startup:', error)
-      })
-    } else {
-      removeManagedAgentHooks()
-    }
+  // Why skip rather than remove when the off switch is set: the hook files are user-global but this
+  // decision reads only THIS profile's settings, so removing here deletes the hooks every other Argus
+  // instance depends on (STA-5679). Skipping already keeps removed hooks from reappearing on launch.
+  if (
+    shouldInstallManagedHooks(is.dev) &&
+    resolveStartupManagedHookAction(store.getSettings()) === 'install'
+  ) {
+    const managedHookStore = store
+    // Why install, not applyAgentStatusHooksEnabled(true): that one also removes the hooks of agents
+    // disabled in THIS profile, which is the same cross-profile deletion for a single agent.
+    void installManagedAgentHooks(managedHookStore.getSettings(), {
+      shouldHydrateShellPath: app.isPackaged,
+      onInstallError: recordManagedHookInstallFailure,
+      shouldContinue: (agent) =>
+        shouldContinueManagedHookStartup(isQuitting, managedHookStore.getSettings(), agent)
+    }).catch((error: unknown) => {
+      console.warn('[agent-hooks] failed to reconcile managed hooks on startup:', error)
+    })
   }
   app.on('child-process-gone', (_event, details) => {
     recordProcessGoneCrash('child', details.type, details.reason, details.exitCode ?? null, {
